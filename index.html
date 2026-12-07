@@ -25,7 +25,7 @@
 <div id="login" class="min-h-screen flex items-center justify-center p-4">
   <form id="login-form" class="bg-white p-8 rounded-2xl shadow-lg w-full max-w-md border space-y-4">
     <h1 class="text-xl font-bold text-center">ប្រព័ន្ធ HR, Payroll & គណនេយ្យ</h1>
-    <input type="email" id="l-email" required placeholder="Email" class="inp" />
+    <input type="text" id="l-email" required placeholder="ឈ្មោះអ្នកប្រើ (Username)" autocomplete="username" autocapitalize="none" class="inp" />
     <input type="password" id="l-pass" required placeholder="ពាក្យសម្ងាត់" class="inp" />
     <p id="l-err" class="text-sm text-red-600 hidden"></p>
     <button class="btn w-full">ចូលប្រព័ន្ធ</button>
@@ -123,6 +123,7 @@
 const SUPABASE_URL = 'https://vwquhzpgontvlslkgkdq.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_tzpg9cMGb5lAp_ZYrF9Brw_0q89-RjJ';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const DOMAIN = '@payroll.local'; // Supabase Auth ត្រូវការទម្រង់អ៊ីមែលផ្ទៃក្នុង អ្នកប្រើមិនឃើញវាទេ
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -139,11 +140,11 @@ async function checkSession() {
   const { data: { session } } = await db.auth.getSession();
   $('login').classList.toggle('hidden', !!session);
   $('app').classList.toggle('hidden', !session);
-  if (session) { me = session.user.email; $('me').textContent = me; await loadAll(); }
+  if (session) { me = session.user.email.replace(DOMAIN, ''); $('me').textContent = me; await loadAll(); }
 }
 $('login-form').addEventListener('submit', async e => {
   e.preventDefault();
-  const { error } = await db.auth.signInWithPassword({ email: $('l-email').value.trim(), password: $('l-pass').value });
+  const { error } = await db.auth.signInWithPassword({ email: $('l-email').value.trim().toLowerCase() + DOMAIN, password: $('l-pass').value });
   if (error) { $('l-err').textContent = error.message; $('l-err').classList.remove('hidden'); } else checkSession();
 });
 async function logout() { await db.auth.signOut(); checkSession(); }
