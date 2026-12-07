@@ -87,23 +87,24 @@ svg text{font-family:'Noto Sans Khmer',system-ui,sans-serif}
 }
 @media print{aside,.top,.noprint{display:none!important}main{padding:0}.card{box-shadow:none;border:0}}
 
-/* [V0.1.0] អក្សរធំ និងដិតជាងមុន */
-body{font-size:16px;font-weight:500}
-.grp{font-size:14px;font-weight:700;color:#c9d6f2;letter-spacing:0;padding-top:16px}
-aside button{font-size:16px;font-weight:600}
-.brand{font-size:17px}.brand small{font-size:12.5px;font-weight:500;color:#aab9de}
-.sidefoot{font-size:12.5px;font-weight:500}
-th{font-size:14px;font-weight:700;color:#475569}
+/* [V0.1.0] ទំហំអក្សរ (បន្ថយពី 16px → 14px) — កែលេខខាងក្រោមដើម្បីប្តូរទំហំទាំងអស់ */
+:root{--fs:14px}
+body{font-size:var(--fs);font-weight:500}
+.grp{font-size:12.5px;font-weight:700;color:#c9d6f2;letter-spacing:0;padding-top:14px}
+aside button{font-size:var(--fs);font-weight:600}
+.brand{font-size:15px}.brand small{font-size:11.5px;font-weight:500;color:#aab9de}
+.sidefoot{font-size:11.5px;font-weight:500}
+th{font-size:12.5px;font-weight:700;color:#475569}
 td{font-weight:500}
-.card h2{font-size:19px;font-weight:700}
-.top h1{font-size:22px;font-weight:700}
-.row label,.f label,.top label{font-size:14px;font-weight:600}
-.tag{font-size:13px;font-weight:600}
-button.b{font-size:15px;font-weight:600}button.b.sm{font-size:13.5px}
-.kpi span{font-size:14px;font-weight:600}.kpi b{font-size:27px;font-weight:700}
-.note{font-size:14px;font-weight:500}
-input,select,textarea{font-size:15px;font-weight:500}
-.grid{font-size:14px;font-weight:600}.grid th{font-size:13px}
+.card h2{font-size:16px;font-weight:700}
+.top h1{font-size:18px;font-weight:700}
+.row label,.f label,.top label{font-size:12.5px;font-weight:600}
+.tag{font-size:12px;font-weight:600}
+button.b{font-size:13px;font-weight:600}button.b.sm{font-size:12px}
+.kpi span{font-size:12.5px;font-weight:600}.kpi b{font-size:22px;font-weight:700}
+.note{font-size:13px;font-weight:500}
+input,select,textarea{font-size:13.5px;font-weight:500}
+.grid{font-size:12.5px;font-weight:600}.grid th{font-size:12px}
 tr[ondblclick]{cursor:pointer;user-select:none}tr[ondblclick]:hover td{background:#eef4ff}
 #langBtn{font-weight:700}
 </style>
