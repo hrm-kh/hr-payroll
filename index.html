@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ប្រព័ន្ធគ្រប់គ្រងបុគ្គលិក និងបើកប្រាក់បៀវត្សរោងចក្រ</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS SDK CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Google Fonts Khmer -->
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Kantumruy Pro', sans-serif; }
+    @media print {
+      body * { visibility: hidden; }
+      #payslip-print-area, #payslip-print-area * { visibility: visible; }
+      #payslip-print-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 20px;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+  <!-- ================= LOGIN SCREEN ================= -->
+  <div id="login-section" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white p-8 rounded-2xl shadow-lg w-full max-w-md border border-slate-200">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 font-bold text-2xl mb-3">HR</div>
+        <h1 class="text-xl font-bold text-slate-800">ប្រព័ន្ធគ្រប់គ្រងបុគ្គលិក & បៀវត្សរោងចក្រ</h1>
+        <p class="text-sm text-slate-500 mt-1">សូមចូលប្រព័ន្ធដើម្បីគ្រប់គ្រងទិន្នន័យ</p>
+      </div>
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">អ៊ីមែល (Email)</label>
+          <input type="email" id="login-email" required placeholder="hr.admin@factory.com"
+            class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">ពាក្យសម្ងាត់ (Password)</label>
+          <input type="password" id="login-password" required placeholder="••••••••"
+            class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <p id="login-error" class="text-sm text-red-600 hidden"></p>
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg transition">
+          ចូលប្រព័ន្ធ (Sign In)
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP ================= -->
+  <div id="app-section" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="bg-emerald-800 text-white shadow">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 class="font-bold text-lg">ប្រព័ន្ធ HR & Payroll រោងចក្រ</h1>
+          <p class="text-xs text-emerald-200" id="user-email-display"></p>
+        </div>
+        <button onclick="logout()" class="bg-emerald-900 hover:bg-red-600 px-3 py-1.5 rounded-lg text-sm transition">
+          ចាកចេញ (Logout)
+        </button>
+      </div>
+      <!-- Navigation Tabs -->
+      <nav class="bg-emerald-900/60">
+        <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto">
+          <button onclick="switchTab('employees')" id="tab-employees" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-white text-white">
+            ១. បញ្ជីបុគ្គលិក
+          </button>
+          <button onclick="switchTab('shifts')" id="tab-shifts" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-emerald-200 hover:text-white">
+            ២. វេនធ្វើការ (Shifts)
+          </button>
+          <button onclick="switchTab('attendance')" id="tab-attendance" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-emerald-200 hover:text-white">
+            ៣. វត្តមាន & ម៉ោងបន្ថែម (OT)
+          </button>
+          <button onclick="switchTab('payroll')" id="tab-payroll" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-emerald-200 hover:text-white">
+            ៤. បើកប្រាក់បៀវត្ស & Payslip
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto w-full p-4 flex-1 space-y-6">
+
+      <!-- TAB 1: EMPLOYEES -->
+      <section id="view-employees" class="space-y-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border">
+          <h2 class="font-bold text-base mb-4 text-emerald-800">បន្ថែមបុគ្គលិក / កម្មករថ្មី</h2>
+          <form id="employee-form" class="grid grid-cols-1 md:grid-cols-6 gap-3">
+            <input type="text" id="emp-code" placeholder="លេខកូដ (ឧ. EMP-001)" required class="border rounded-lg px-3 py-2 text-sm" />
+            <input type="text" id="emp-name" placeholder="ឈ្មោះពេញ" required class="border rounded-lg px-3 py-2 text-sm" />
+            <input type="text" id="emp-dept" placeholder="ផ្នែក / ខ្សែ (ឧ. Line A)" class="border rounded-lg px-3 py-2 text-sm" />
+            <select id="emp-shift" class="border rounded-lg px-3 py-2 text-sm">
+              <option value="">-- រើសវេនធ្វើការ --</option>
+            </select>
+            <input type="number" step="0.01" id="emp-salary" placeholder="ប្រាក់ខែគោល ($)" required class="border rounded-lg px-3 py-2 text-sm" />
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg px-4 py-2 text-sm">
+              + រក្សាទុក
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border overflow-x-auto">
+          <div class="flex justify-between items-center mb-3">
+            <h2 class="font-bold text-base">បញ្ជីបុគ្គលិកសរុប (<span id="emp-count">0</span> នាក់)</h2>
+            <input type="text" id="emp-search" oninput="renderEmployees()" placeholder="ស្វែងរកឈ្មោះ ឬកូដ..." class="border rounded-lg px-3 py-1.5 text-sm w-60" />
+          </div>
+          <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-2.5 border-b">កូដ</th>
+                <th class="p-2.5 border-b">ឈ្មោះ</th>
+                <th class="p-2.5 border-b">ផ្នែក/ខ្សែ</th>
+                <th class="p-2.5 border-b">វេនធ្វើការ</th>
+                <th class="p-2.5 border-b text-right">ប្រាក់ខែគោល ($)</th>
+                <th class="p-2.5 border-b text-center">សកម្មភាព</th>
+              </tr>
+            </thead>
+            <tbody id="employee-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: SHIFTS -->
+      <section id="view-shifts" class="hidden space-y-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border">
+          <h2 class="font-bold text-base mb-4 text-emerald-800">បង្កើតវេនធ្វើការ (Shift)</h2>
+          <form id="shift-form" class="grid grid-cols-1 md:grid-cols-6 gap-3 items-center">
+            <input type="text" id="shift-name" placeholder="ឈ្មោះវេន (ឧ. វេនព្រឹក)" required class="border rounded-lg px-3 py-2 text-sm" />
+            <input type="time" id="shift-start" required class="border rounded-lg px-3 py-2 text-sm" />
+            <input type="time" id="shift-end" required class="border rounded-lg px-3 py-2 text-sm" />
+            <input type="number" id="shift-grace" value="10" placeholder="នាទីអនុគ្រោះ" class="border rounded-lg px-3 py-2 text-sm" />
+            <label class="flex items-center gap-2 text-sm">
+              <input type="checkbox" id="shift-overnight" class="w-4 h-4" /> ឆ្លងយប់ (Overnight)
+            </label>
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg px-4 py-2 text-sm">
+              + បន្ថែមវេន
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border overflow-x-auto">
+          <h2 class="font-bold text-base mb-3">បញ្ជីវេនធ្វើការ</h2>
+          <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-slate-100">
+              <tr>
+                <th class="p-2.5 border-b">ឈ្មោះវេន</th>
+                <th class="p-2.5 border-b">ម៉ោងចូល</th>
+                <th class="p-2.5 border-b">ម៉ោងចេញ</th>
+                <th class="p-2.5 border-b">ឆ្លងយប់</th>
+                <th class="p-2.5 border-b">អនុគ្រោះយឺត (នាទី)</th>
+                <th class="p-2.5 border-b text-center">លុប</th>
+              </tr>
+            </thead>
+            <tbody id="shift-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: ATTENDANCE & OT -->
+      <section id="view-attendance" class="hidden space-y-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border">
+          <h2 class="font-bold text-base mb-4 text-emerald-800">កត់ត្រាវត្តមាន និងម៉ោងបន្ថែម (OT)</h2>
+          <form id="attendance-form" class="grid grid-cols-1 md:grid-cols-6 gap-3">
+            <select id="att-emp" required class="border rounded-lg px-3 py-2 text-sm md:col-span-2">
+              <option value="">-- ជ្រើសរើសបុគ្គលិក --</option>
+            </select>
+            <input type="date" id="att-date" required class="border rounded-lg px-3 py-2 text-sm" />
+            <input type="number" id="att-late" value="0" min="0" placeholder="យឺត (នាទី)" class="border rounded-lg px-3 py-2 text-sm" title="នាទីមកយឺត" />
+            <input type="number" step="0.5" id="att-ot" value="0" min="0" placeholder="ម៉ោង OT" class="border rounded-lg px-3 py-2 text-sm" title="ចំនួនម៉ោង OT" />
+            <select id="att-ot-rate" class="border rounded-lg px-3 py-2 text-sm">
+              <option value="1.5">OT 1.5x (ថ្ងៃធម្មតា)</option>
+              <option value="2.0">OT 2.0x (យប់/អាទិត្យ/បុណ្យ)</option>
+            </select>
+            <select id="att-status" class="border rounded-lg px-3 py-2 text-sm">
+              <option value="present">មកធ្វើការ (Present)</option>
+              <option value="late">មកយឺត (Late)</option>
+              <option value="leave">មានច្បាប់ (Leave)</option>
+              <option value="absent">អវត្តមានគ្មានច្បាប់ (Absent)</option>
+            </select>
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg px-4 py-2 text-sm md:col-span-2">
+              + រក្សាទុកវត្តមាន
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border overflow-x-auto">
+          <h2 class="font-bold text-base mb-3">កំណត់ត្រាវត្តមាន & OT ថ្មីៗ</h2>
+          <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-slate-100">
+              <tr>
+                <th class="p-2.5 border-b">ថ្ងៃខែ</th>
+                <th class="p-2.5 border-b">បុគ្គលិក</th>
+                <th class="p-2.5 border-b">ស្ថានភាព</th>
+                <th class="p-2.5 border-b">យឺត (នាទី)</th>
+                <th class="p-2.5 border-b">ម៉ោង OT</th>
+                <th class="p-2.5 border-b">អត្រា OT</th>
+                <th class="p-2.5 border-b text-center">លុប</th>
+              </tr>
+            </thead>
+            <tbody id="attendance-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: PAYROLL & PAYSLIP -->
+      <section id="view-payroll" class="hidden space-y-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border">
+          <h2 class="font-bold text-base mb-2 text-emerald-800">គណនាប្រាក់បៀវត្សប្រចាំខែ</h2>
+          <p class="text-xs text-slate-500 mb-4">រូបមន្តមូលដ្ឋាន៖ ប្រាក់ឈ្នួលក្នុង ១ ម៉ោង = ប្រាក់ខែគោល ÷ ២៦ ថ្ងៃ ÷ ៨ ម៉ោង | Net Salary = Base Pay + OT Pay + Bonus - Deductions</p>
+          <form id="payroll-form" class="grid grid-cols-1 md:grid-cols-6 gap-3">
+            <select id="pay-emp" required class="border rounded-lg px-3 py-2 text-sm md:col-span-2">
+              <option value="">-- ជ្រើសរើសបុគ្គលិក --</option>
+            </select>
+            <input type="month" id="pay-month" required class="border rounded-lg px-3 py-2 text-sm" />
+            <input type="number" step="0.01" id="pay-bonus" value="0" placeholder="ប្រាក់រង្វាន់ ($)" class="border rounded-lg px-3 py-2 text-sm" />
+            <input type="number" step="0.01" id="pay-extra-deduct" value="0" placeholder="កាត់កងផ្សេងៗ/ប.ស.ស ($)" class="border rounded-lg px-3 py-2 text-sm" />
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg px-4 py-2 text-sm">
+              គណនា & រក្សាទុក
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border overflow-x-auto">
+          <h2 class="font-bold text-base mb-3">តារាងបើកប្រាក់បៀវត្ស</h2>
+          <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-slate-100">
+              <tr>
+                <th class="p-2.5 border-b">ខែ/ឆ្នាំ</th>
+                <th class="p-2.5 border-b">បុគ្គលិក</th>
+                <th class="p-2.5 border-b text-right">ប្រាក់គោល ($)</th>
+                <th class="p-2.5 border-b text-right">ប្រាក់ OT ($)</th>
+                <th class="p-2.5 border-b text-right">រង្វាន់ ($)</th>
+                <th class="p-2.5 border-b text-right">កាត់កង ($)</th>
+                <th class="p-2.5 border-b text-right font-bold">សរុបសុទ្ធ ($)</th>
+                <th class="p-2.5 border-b text-center">Payslip / លុប</th>
+              </tr>
+            </thead>
+            <tbody id="payroll-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================= PAYSLIP MODAL FOR PRINT ================= -->
+  <div id="payslip-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl">
+      <div id="payslip-print-area" class="border-2 border-slate-800 p-5 rounded-lg">
+        <div class="text-center border-b pb-3 mb-4">
+          <h2 class="font-bold text-lg">សន្លឹកបើកប្រាក់បៀវត្ស (PAYSLIP)</h2>
+          <p class="text-sm text-slate-600">ប្រចាំខែ៖ <span id="ps-month" class="font-semibold"></span></p>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-sm mb-4">
+          <div><span class="text-slate-500">កូដបុគ្គលិក៖</span> <strong id="ps-code"></strong></div>
+          <div><span class="text-slate-500">ផ្នែក/ខ្សែ៖</span> <strong id="ps-dept"></strong></div>
+          <div class="col-span-2"><span class="text-slate-500">ឈ្មោះបុគ្គលិក៖</span> <strong id="ps-name"></strong></div>
+        </div>
+        <table class="w-full text-sm border-t border-b my-3">
+          <tr class="border-b"><td class="py-1.5">ប្រាក់ខែគោល (Base Pay)</td><td class="py-1.5 text-right font-medium" id="ps-base"></td></tr>
+          <tr class="border-b"><td class="py-1.5">ប្រាក់ម៉ោងបន្ថែម (Overtime Pay)</td><td class="py-1.5 text-right font-medium text-emerald-700" id="ps-ot"></td></tr>
+          <tr class="border-b"><td class="py-1.5">ប្រាក់រង្វាន់ (Bonus)</td><td class="py-1.5 text-right font-medium text-emerald-700" id="ps-bonus"></td></tr>
+          <tr class="border-b"><td class="py-1.5">ការកាត់កង (Deductions)</td><td class="py-1.5 text-right font-medium text-red-600" id="ps-deduct"></td></tr>
+          <tr class="bg-slate-100 font-bold text-base"><td class="py-2 px-1">ប្រាក់បៀវត្សសុទ្ធ (Net Salary)</td><td class="py-2 px-1 text-right" id="ps-net"></td></tr>
+        </table>
+        <div class="flex justify-between text-xs text-slate-500 mt-8 pt-4">
+          <div>ហត្ថលេខាអ្នករៀបចំ (HR/Admin)</div>
+          <div>ហត្ថលេខាអ្នកទទួលប្រាក់</div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-4 no-print">
+        <button onclick="closePayslip()" class="px-4 py-2 border rounded-lg text-sm">បិទ</button>
+        <button onclick="window.print()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium">បោះពុម្ព (Print)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT LOGIC ================= -->
+  <script>
+    // =========================================================================
+    // ១. កន្លែងដាក់ SUPABASE_URL និង SUPABASE_ANON_KEY របស់អ្នក
+    // =========================================================================
+    const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_PUBLIC_KEY';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // State រក្សាទុកទិន្នន័យបណ្ដោះអាសន្នលើ Browser
+    let shiftsList = [];
+    let employeesList = [];
+    let attendanceList = [];
+    let payrollsList = [];
+
+    // =========================================================================
+    // ២. ប្រព័ន្ធ AUTHENTICATION (LOGIN / LOGOUT)
+    // =========================================================================
+    async function checkSession() {
+      const { data: { session } } = await db.auth.getSession();
+      if (session) {
+        document.getElementById('login-section').classList.add('hidden');
+        document.getElementById('app-section').classList.remove('hidden');
+        document.getElementById('user-email-display').textContent = session.user.email;
+        await loadAllData();
+      } else {
+        document.getElementById('login-section').classList.remove('hidden');
+        document.getElementById('app-section').classList.add('hidden');
+      }
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
+
+      const { error } = await db.auth.signInWithPassword({ email, password });
+      if (error) {
+        errEl.textContent = 'បរាជ័យ៖ ' + error.message;
+        errEl.classList.remove('hidden');
+      } else {
+        checkSession();
+      }
+    });
+
+    async function logout() {
+      await db.auth.signOut();
+      checkSession();
+    }
+
+    // =========================================================================
+    // ៣. ការប្តូរ TAB & ទាញទិន្នន័យទាំងអស់ពី SUPABASE
+    // =========================================================================
+    function switchTab(tabName) {
+      ['employees', 'shifts', 'attendance', 'payroll'].forEach(t => {
+        document.getElementById('view-' + t).classList.add('hidden');
+        const btn = document.getElementById('tab-' + t);
+        btn.classList.remove('border-white', 'text-white');
+        btn.classList.add('border-transparent', 'text-emerald-200');
+      });
+      document.getElementById('view-' + tabName).classList.remove('hidden');
+      const activeBtn = document.getElementById('tab-' + tabName);
+      activeBtn.classList.add('border-white', 'text-white');
+      activeBtn.classList.remove('border-transparent', 'text-emerald-200');
+    }
+
+    async function loadAllData() {
+      await loadShifts();
+      await loadEmployees();
+      await loadAttendance();
+      await loadPayrolls();
+    }
+
+    // =========================================================================
+    // ៤. គ្រប់គ្រង SHIFTS
+    // =========================================================================
+    async function loadShifts() {
+      const { data, error } = await db.from('shifts').select('*').order('created_at', { ascending: true });
+      if (!error) {
+        shiftsList = data || [];
+        renderShifts();
+        populateShiftDropdown();
+      }
+    }
+
+    function populateShiftDropdown() {
+      const sel = document.getElementById('emp-shift');
+      sel.innerHTML = '<option value="">-- រើសវេនធ្វើការ --</option>';
+      shiftsList.forEach(s => {
+        sel.innerHTML += `<option value="${s.id}">${s.name} (${s.start_time.slice(0,5)} - ${s.end_time.slice(0,5)})</option>`;
+      });
+    }
+
+    function renderShifts() {
+      const tbody = document.getElementById('shift-table-body');
+      tbody.innerHTML = shiftsList.map(s => `
+        <tr class="border-b hover:bg-slate-50">
+          <td class="p-2.5 font-medium">${s.name}</td>
+          <td class="p-2.5">${s.start_time}</td>
+          <td class="p-2.5">${s.end_time}</td>
+          <td class="p-2.5">${s.is_overnight ? 'បាទ/ចាស (ឆ្លងយប់)' : 'ទេ'}</td>
+          <td class="p-2.5">${s.grace_minutes} នាទី</td>
+          <td class="p-2.5 text-center">
+            <button onclick="deleteRow('shifts', '${s.id}')" class="text-red-600 hover:underline text-xs">លុប</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('shift-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('shift-name').value.trim(),
+        start_time: document.getElementById('shift-start').value,
+        end_time: document.getElementById('shift-end').value,
+        grace_minutes: parseInt(document.getElementById('shift-grace').value || 10),
+        is_overnight: document.getElementById('shift-overnight').checked
+      };
+      const { error } = await db.from('shifts').insert([payload]);
+      if (error) return alert('Error: ' + error.message);
+      e.target.reset();
+      loadShifts();
+    });
+
+    // =========================================================================
+    // ៥. គ្រប់គ្រង EMPLOYEES
+    // =========================================================================
+    async function loadEmployees() {
+      const { data, error } = await db.from('employees').select('*, shifts(name)').order('emp_code', { ascending: true });
+      if (!error) {
+        employeesList = data || [];
+        renderEmployees();
+        populateEmployeeDropdowns();
+      }
+    }
+
+    function populateEmployeeDropdowns() {
+      const options = '<option value="">-- ជ្រើសរើសបុគ្គលិក --</option>' +
+        employeesList.map(emp => `<option value="${emp.id}">${emp.emp_code} - ${emp.full_name} ($${emp.base_salary})</option>`).join('');
+      document.getElementById('att-emp').innerHTML = options;
+      document.getElementById('pay-emp').innerHTML = options;
+    }
+
+    function renderEmployees() {
+      const keyword = document.getElementById('emp-search').value.toLowerCase();
+      const filtered = employeesList.filter(e =>
+        e.full_name.toLowerCase().includes(keyword) || e.emp_code.toLowerCase().includes(keyword)
+      );
+      document.getElementById('emp-count').textContent = filtered.length;
+      const tbody = document.getElementById('employee-table-body');
+      tbody.innerHTML = filtered.map(emp => `
+        <tr class="border-b hover:bg-slate-50">
+          <td class="p-2.5 font-mono font-semibold">${emp.emp_code}</td>
+          <td class="p-2.5">${emp.full_name}</td>
+          <td class="p-2.5">${emp.department || '-'}</td>
+          <td class="p-2.5">${emp.shifts ? emp.shifts.name : '-'}</td>
+          <td class="p-2.5 text-right font-medium">$${Number(emp.base_salary).toFixed(2)}</td>
+          <td class="p-2.5 text-center">
+            <button onclick="deleteRow('employees', '${emp.id}')" class="text-red-600 hover:underline text-xs">លុប</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('employee-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const shiftVal = document.getElementById('emp-shift').value;
+      const payload = {
+        emp_code: document.getElementById('emp-code').value.trim(),
+        full_name: document.getElementById('emp-name').value.trim(),
+        department: document.getElementById('emp-dept').value.trim(),
+        shift_id: shiftVal ? shiftVal : null,
+        base_salary: parseFloat(document.getElementById('emp-salary').value || 0)
+      };
+      const { error } = await db.from('employees').insert([payload]);
+      if (error) return alert('Error: ' + error.message);
+      e.target.reset();
+      loadEmployees();
+    });
+
+    // =========================================================================
+    // ៦. គ្រប់គ្រង ATTENDANCE & OT
+    // =========================================================================
+    async function loadAttendance() {
+      const { data, error } = await db
+        .from('attendance_logs')
+        .select('*, employees(emp_code, full_name)')
+        .order('work_date', { ascending: false })
+        .limit(100);
+      if (!error) {
+        attendanceList = data || [];
+        renderAttendance();
+      }
+    }
+
+    function renderAttendance() {
+      const tbody = document.getElementById('attendance-table-body');
+      tbody.innerHTML = attendanceList.map(a => `
+        <tr class="border-b hover:bg-slate-50">
+          <td class="p-2.5">${a.work_date}</td>
+          <td class="p-2.5">${a.employees ? a.employees.emp_code + ' - ' + a.employees.full_name : '-'}</td>
+          <td class="p-2.5">${a.status}</td>
+          <td class="p-2.5">${a.late_minutes} នាទី</td>
+          <td class="p-2.5 font-medium text-emerald-700">${a.ot_hours} ម៉ោង</td>
+          <td class="p-2.5">${a.ot_rate}x</td>
+          <td class="p-2.5 text-center">
+            <button onclick="deleteRow('attendance_logs', '${a.id}')" class="text-red-600 hover:underline text-xs">លុប</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('attendance-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        employee_id: document.getElementById('att-emp').value,
+        work_date: document.getElementById('att-date').value,
+        late_minutes: parseInt(document.getElementById('att-late').value || 0),
+        ot_hours: parseFloat(document.getElementById('att-ot').value || 0),
+        ot_rate: parseFloat(document.getElementById('att-ot-rate').value || 1.5),
+        status: document.getElementById('att-status').value
+      };
+      const { error } = await db.from('attendance_logs').insert([payload]);
+      if (error) return alert('Error: ' + error.message);
+      e.target.reset();
+      loadAttendance();
+    });
+
+    // =========================================================================
+    // ៧. គណនា PAYROLL & PAYSLIP
+    // =========================================================================
+    async function loadPayrolls() {
+      const { data, error } = await db
+        .from('payrolls')
+        .select('*, employees(emp_code, full_name, department)')
+        .order('created_at', { ascending: false });
+      if (!error) {
+        payrollsList = data || [];
+        renderPayrolls();
+      }
+    }
+
+    function renderPayrolls() {
+      const tbody = document.getElementById('payroll-table-body');
+      tbody.innerHTML = payrollsList.map(p => `
+        <tr class="border-b hover:bg-slate-50">
+          <td class="p-2.5 font-medium">${p.month_year}</td>
+          <td class="p-2.5">${p.employees ? p.employees.emp_code + ' - ' + p.employees.full_name : '-'}</td>
+          <td class="p-2.5 text-right">$${Number(p.base_pay).toFixed(2)}</td>
+          <td class="p-2.5 text-right text-emerald-700">$${Number(p.ot_pay).toFixed(2)}</td>
+          <td class="p-2.5 text-right text-emerald-700">$${Number(p.bonus).toFixed(2)}</td>
+          <td class="p-2.5 text-right text-red-600">-$${Number(p.deductions).toFixed(2)}</td>
+          <td class="p-2.5 text-right font-bold">$${Number(p.net_salary).toFixed(2)}</td>
+          <td class="p-2.5 text-center space-x-2">
+            <button onclick="openPayslip('${p.id}')" class="bg-slate-800 text-white px-2.5 py-1 rounded text-xs hover:bg-slate-700">Payslip</button>
+            <button onclick="deleteRow('payrolls', '${p.id}')" class="text-red-600 hover:underline text-xs">លុប</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('payroll-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const empId = document.getElementById('pay-emp').value;
+      const monthYear = document.getElementById('pay-month').value; // format: YYYY-MM
+      const bonus = parseFloat(document.getElementById('pay-bonus').value || 0);
+      const extraDeduct = parseFloat(document.getElementById('pay-extra-deduct').value || 0);
+
+      const emp = employeesList.find(x => x.id === empId);
+      if (!emp) return;
+
+      // ទាញទិន្នន័យវត្តមានប្រចាំខែនោះរបស់បុគ្គលិក
+      const startDate = `${monthYear}-01`;
+      const endDate = `${monthYear}-31`;
+      const { data: logs, error: logErr } = await db
+        .from('attendance_logs')
+        .select('*')
+        .eq('employee_id', empId)
+        .gte('work_date', startDate)
+        .lte('work_date', endDate);
+
+      if (logErr) return alert('Error fetching attendance: ' + logErr.message);
+
+      // រូបមន្តគណនាមូលដ្ឋាន (26 ថ្ងៃ / 8 ម៉ោង)
+      const basePay = Number(emp.base_salary);
+      const dailyRate = basePay / 26;
+      const hourlyRate = dailyRate / 8;
+
+      let otPay = 0;
+      let absentDays = 0;
+      let totalLateMinutes = 0;
+
+      (logs || []).forEach(l => {
+        otPay += Number(l.ot_hours) * hourlyRate * Number(l.ot_rate);
+        if (l.status === 'absent') absentDays += 1;
+        totalLateMinutes += Number(l.late_minutes || 0);
+      });
+
+      // កាត់កង៖ អវត្តមានគ្មានច្បាប់ + នាទីយឺត + កាត់កងផ្សេងៗ
+      const absentDeduction = absentDays * dailyRate;
+      const lateDeduction = (totalLateMinutes / 60) * hourlyRate;
+      const totalDeductions = absentDeduction + lateDeduction + extraDeduct;
+
+      const netSalary = basePay + otPay + bonus - totalDeductions;
+
+      const payload = {
+        employee_id: empId,
+        month_year: monthYear,
+        base_pay: basePay.toFixed(2),
+        ot_pay: otPay.toFixed(2),
+        bonus: bonus.toFixed(2),
+        deductions: totalDeductions.toFixed(2),
+        net_salary: netSalary.toFixed(2)
+      };
+
+      const { error } = await db.from('payrolls').insert([payload]);
+      if (error) return alert('Error: ' + error.message);
+      e.target.reset();
+      loadPayrolls();
+    });
+
+    function openPayslip(payrollId) {
+      const p = payrollsList.find(x => x.id === payrollId);
+      if (!p) return;
+      document.getElementById('ps-month').textContent = p.month_year;
+      document.getElementById('ps-code').textContent = p.employees ? p.employees.emp_code : '-';
+      document.getElementById('ps-dept').textContent = p.employees ? (p.employees.department || '-') : '-';
+      document.getElementById('ps-name').textContent = p.employees ? p.employees.full_name : '-';
+      document.getElementById('ps-base').textContent = '$' + Number(p.base_pay).toFixed(2);
+      document.getElementById('ps-ot').textContent = '+$' + Number(p.ot_pay).toFixed(2);
+      document.getElementById('ps-bonus').textContent = '+$' + Number(p.bonus).toFixed(2);
+      document.getElementById('ps-deduct').textContent = '-$' + Number(p.deductions).toFixed(2);
+      document.getElementById('ps-net').textContent = '$' + Number(p.net_salary).toFixed(2);
+      document.getElementById('payslip-modal').classList.remove('hidden');
+    }
+
+    function closePayslip() {
+      document.getElementById('payslip-modal').classList.add('hidden');
+    }
+
+    // មុខងារលុបទិន្នន័យទូទៅ
+    async function deleteRow(table, id) {
+      if (!confirm('តើអ្នកពិតជាចង់លុបទិន្នន័យនេះមែនទេ?')) return;
+      const { error } = await db.from(table).delete().eq('id', id);
+      if (error) return alert('Error: ' + error.message);
+      loadAllData();
+    }
+
+    // ចាប់ផ្តើមពិនិត្យ Session ពេលបើកទំព័រ
+    checkSession();
+  </script>
+</body>
+</html>
