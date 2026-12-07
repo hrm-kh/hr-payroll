@@ -595,8 +595,9 @@ grant usage, select on all sequences in schema hrp to authenticated;
 <script id="app-code">
 /* HR-Payroll Master V0.1.0 — ផែនទីកូដ: [Engine ខាងលើ] → state/IndexedDB → auth/users → helpers → ទិន្នន័យសាកល្បង → បុគ្គលិក → វេន → វត្តមាន → OT → ប្រាក់បៀវត្ស → គណនេយ្យ → របាយការណ៍ → ការកំណត់ → កំណត់ហេតុ → Flowchart → Dev/Tests */
 /* ===== [V0.1.0] សម្គាល់កំណែ — ពេលកែសម្រួលក្រោយ សូមបង្កើនលេខនេះ ហើយបន្ថែមក្នុង CHANGELOG ===== */
-const APP_VERSION='V0.1.0';
+const APP_VERSION='V0.1.1';
 const CHANGELOG=[
+ ['V0.1.1','2026-12-07','វត្តមាន: ជ្រើស PDF បាន (សម្អាតចំណងជើង/លេខទំព័រ/ក្បាលជួរស្ទួន); គាំទ្រទម្រង់ ចូល/ចេញ ក្នុងជួរតែមួយ (PDF/Excel/CSV); បន្ថយទំហំអក្សរ'],
  ['V0.1.0','2026-12-07','កំណែដំបូង: បុគ្គលិក (ម្តងមួយ + Excel/PDF/CSV), វត្តមាន/scan, OT, ប្រាក់បៀវត្ស, ក្រដាសប្រាក់, គណនេយ្យ, របាយការណ៍ (Excel/PDF), អ្នកប្រើ, បញ្ជីមេ, Health check, កំណត់ហេតុ, IndexedDB; អក្សរធំ/ដិត; ចុច២ដងលើបុគ្គលិកដើម្បីកែ; ប្តូរភាសា ខ្មែរ/English; ឈ្មោះខែលើវត្តមាន'],
 ];
 const KEY = 'hrpay_master_v2';
@@ -697,6 +698,7 @@ const EN={
 '— ត្រូវជា PDF មានអក្សរ (មិនមែនរូបភាព scan) ហើយត្រូវការអ៊ីនធឺណិត ដើម្បីផ្ទុកកម្មវិធីអាន PDF។ ជួរទីមួយត្រូវជាក្បាលជួរឈរ។ ប្រព័ន្ធស្គាល់ក្បាលជួរជាអង់គ្លេស ឬខ្មែរ (ឧ. code, name_km, salary, ប្រាក់ខែ, ផ្នែក…)។ ក្នុងជួរ "gender" ប្រើ M/F ឬ ប្រុស/ស្រី។ ទាំងអស់ត្រូវ':'— PDF must contain real text (not a scanned image) and needs internet to load the PDF reader. The first row must be the column headers. Headers may be English or Khmer (e.g. code, name_km, salary, ប្រាក់ខែ, ផ្នែក…). In the "gender" column use M/F or ប្រុស/ស្រី. All rows must be',
 'បង្កើតទិន្នន័យសាកល្បង':'Create demo data','កែ Settings':'Edit settings','កែក្រដាសប្រាក់':'Edit banknotes','កែបុគ្គលិក':'Edit employee','កែសុវត្ថិភាព':'Edit security','កែអ្នកប្រើ':'Edit user','គណនា Draft':'Calculate Draft','ចាក់សោគណនី':'Account locked','ចូលបរាជ័យ':'Login failed','ដោះសោអ្នកប្រើ':'Unlock user','នាំចូលបុគ្គលិក':'Import employees','នាំចេញ Excel':'Export Excel','បង់បំណុលស្ថាប័ន':'Pay authority liability','បង្កើត Admin ដំបូង':'Create first Admin','បង្កើតអ្នកប្រើ':'Create user','បញ្ជីមេ':'Master lists','បន្ថែមបុគ្គលិក':'Add employee','បោះពុម្ពរបាយការណ៍':'Print report','ប្តូរស្ថានភាព':'Change status','លុបវត្តមាន':'Delete attendance','លុបអ្នកប្រើ':'Delete user','ស្ដារទិន្នន័យ':'Restore data','ស្ថានភាពប្រាក់បៀវត្ស':'Payroll status','ស្រង់វត្តមានពីម៉ាស៊ីនស្កេន':'Scanner attendance import','អនុម័ត OT ទាំងអស់':'Approve all OT','ពាក្យសម្ងាត់':'Password','ប្តូរពាក្យសម្ងាត់':'Change password','ទិន្នន័យ':'Data'
 ,'ចូលប្រាក់ខែ':'In payroll','＋ បន្ថែម':'＋ Add'
+,'វត្តមាន: ជ្រើស PDF បាន (សម្អាតចំណងជើង/លេខទំព័រ/ក្បាលជួរស្ទួន); គាំទ្រទម្រង់ ចូល/ចេញ ក្នុងជួរតែមួយ (PDF/Excel/CSV); បន្ថយទំហំអក្សរ':'Attendance: PDF can be selected (cleans titles/page numbers/repeated headers); supports in/out on one row (PDF/Excel/CSV); smaller text','ស្គាល់ទម្រង់ ចូល/ចេញ ក្នុងជួរតែមួយ — បានបំលែងជា scan':'Recognized in/out on one row — converted to scans:','ម៉ោងចេញ ≤ ម៉ោងចូល ត្រូវចាត់ជាថ្ងៃបន្ទាប់។':'Out time ≤ in time is treated as the next day.'
 };
 
 let lang=localStorage.getItem('hrp_lang')||'km';
@@ -1073,11 +1075,18 @@ function openImportEmp(){ UI.tmpImp=null; modal(`<h3>📥 នាំចូលប�
  <textarea id="imp_txt" rows="5" style="width:100%;font-family:monospace;font-size:12px" placeholder="ឬបិទភ្ជាប់តារាងពី Excel/PDF នៅទីនេះ (ចម្លងក្រឡា → បិទភ្ជាប់)"></textarea>
  <p><button class="b" onclick="previewEmpImport()">ពិនិត្យ</button> <button class="b g" onclick="closeModal()">បិទ</button></p><div id="imp_out"></div>`); }
 // អាន .xlsx / .pdf / .csv → បំលែងជាអត្ថបទ CSV ក្នុង textarea (ដើម្បីឱ្យពិនិត្យ/កែបាន)
+/* [V0.1.1] សម្អាតតារាងពី PDF: រកជួរក្បាលពិត (មានជួរ "code/employee_id/កូដ") ដកចំណងជើង/លេខទំព័រ/ក្បាលជួរដែលស្ទួនតាមទំព័រ */
+function cleanTable(rows){
+  const isHdr=r=>r.some(c=>normHdr(c)==='code');
+  const hi=rows.findIndex(r=>r.length>=2&&isHdr(r)); if(hi<0) return rows;
+  const hdr=rows[hi], key=r=>r.map(c=>String(c).trim().toLowerCase()).join('|'), hk=key(hdr);
+  return [hdr,...rows.slice(hi+1).filter(r=>key(r)!==hk&&r.filter(c=>String(c).trim()!=='').length>=2)];
+}
 async function readFileInto(inp,target,statusId){
   const f=inp.files[0]; if(!f) return; const st=statusId&&document.getElementById(statusId); const say=m=>{ if(st) st.textContent=m; };
   try{ say('កំពុងអាន…'); const ext=f.name.split('.').pop().toLowerCase(); let text;
     if(ext==='xlsx'||ext==='xlsm') text=rowsToCSV(await Engine.readXlsx(await f.arrayBuffer()));
-    else if(ext==='pdf') text=rowsToCSV(await Engine.readPdf(await f.arrayBuffer()));
+    else if(ext==='pdf') text=rowsToCSV(cleanTable(await Engine.readPdf(await f.arrayBuffer())));
     else if(ext==='xls') throw new Error('ឯកសារ .xls (Excel ចាស់) មិនគាំទ្រ — សូមបើកក្នុង Excel ហើយ Save As → .xlsx ឬ CSV');
     else text=await f.text();
     document.getElementById(target).value=text; say('✓ អាន '+f.name+' ('+text.split('\n').length+' បន្ទាត់)');
@@ -1183,7 +1192,7 @@ function delAtt(id){ const a=S.attendance.find(x=>x.id===id); if(monthLocked(a.d
 function attImport(){
   return `<div class="card"><h2>📥 ស្រង់វត្តមានពីម៉ាស៊ីនស្កេន (CSV / Excel)</h2>
   <div class="note info">ក្នុងកម្មវិធីម៉ាស៊ីនស្កេន Export ជា CSV (ឬ Excel → Save As CSV UTF-8)។ ប្រព័ន្ធនឹងបញ្ចូល scan ជាច្រើនដងជាវគ្គ <b>ចូល–ចេញ</b> ដោយស្វ័យប្រវត្តិ៖ ដកការ scan ស្ទួនក្នុង ៥ នាទី និងគាំទ្រវេនយប់ដែលឆ្លងអធ្រាត្រ (រាប់ជាថ្ងៃចាប់ផ្តើមវេន)។ ម៉ោង OT ត្រូវអនុម័តជាមុនទើបចូលប្រាក់ខែ។</div>
-  <p><input type="file" accept=".csv,.txt,.xlsx" onchange="readFileInto(this,'at_txt')"> <button class="b g sm" onclick="loadAttSample()">ដាក់ឧទាហរណ៍</button></p>
+  <p><input type="file" accept=".csv,.txt,.xlsx,.pdf" onchange="readFileInto(this,'at_txt')"> <button class="b g sm" onclick="loadAttSample()">ដាក់ឧទាហរណ៍</button></p>
   <textarea id="at_txt" rows="6" style="width:100%;font-family:monospace;font-size:12px" placeholder="employee_id,datetime&#10;E001,2026-12-01 06:55&#10;E001,2026-12-01 16:03"></textarea>
   <p><button class="b" onclick="attParse()">១. អានឯកសារ</button></p><div id="at_map"></div><div id="at_out"></div></div>`;
 }
@@ -1192,11 +1201,20 @@ function loadAttSample(){ const e=S.employees.filter(x=>x.status==='active'); if
   const L=['employee_id,datetime',`${day.code},${d1} 06:55`,`${day.code},${d1} 06:56`,`${day.code},${d1} 16:04`,`${day.code},${d2} 07:02`];
   if(ni) L.push(`${ni.code},${d1} 21:58`,`${ni.code},${d2} 07:03`); L.push('E999,'+d1+' 07:00'); document.getElementById('at_txt').value=L.join('\n'); }
 function attParse(){
-  const rows=Engine.parseCSV(val('at_txt')); if(rows.length<2) return alert('មិនមានទិន្នន័យ');
+  let rows=Engine.parseCSV(val('at_txt')); if(rows.length<2) return alert('មិនមានទិន្នន័យ');
+  let conv='';
+  /* [V0.1.1] ទម្រង់ជួរតែមួយមាន ចូល និង ចេញ (code, date, in, out) → បំលែងជា scan ២ ដង */
+  { const H0=rows[0].map(h=>String(h).trim()), fi=re=>H0.findIndex(h=>re.test(h));
+    const ci0=fi(/^(id|code|emp(loyee)?_?(id|code)|staff_?id|no|កូដ|លេខកូដ)$/i), dI=fi(/^(date|day|ថ្ងៃ|កាលបរិច្ឆេទ)$/i), inI=fi(/^(in|check.?in|time.?in|clock.?in|first|ចូល|ម៉ោងចូល)$/i), outI=fi(/^(out|check.?out|time.?out|clock.?out|last|ចេញ|ម៉ោងចេញ)$/i);
+    if(ci0>=0&&dI>=0&&inI>=0&&outI>=0){ const out=[['code','datetime']]; let n=0;
+      rows.slice(1).forEach(r=>{ const c=(r[ci0]||'').trim(), d=(r[dI]||'').trim(), a=(r[inI]||'').trim(), b=(r[outI]||'').trim(); if(!c||!d) return;
+        if(a){ out.push([c,d+' '+a]); n++; }
+        if(b){ let dd=d; const pd=Engine.parseDT(d+' '+a); if(a&&Engine.toMin(b.slice(0,5))<=Engine.toMin(a.slice(0,5))&&pd){ const x=Engine.parseDate(pd.date); x.setDate(x.getDate()+1); dd=Engine.fmtDate(x); } out.push([c,dd+' '+b]); n++; } });
+      rows=out; conv=`<div class="note info">ស្គាល់ទម្រង់ ចូល/ចេញ ក្នុងជួរតែមួយ — បានបំលែងជា scan ${n} ដង។ ម៉ោងចេញ ≤ ម៉ោងចូល ត្រូវចាត់ជាថ្ងៃបន្ទាប់។</div>`; } }
   UI.tmpAtt={header:rows[0],rows:rows.slice(1)}; const H=rows[0];
   const guess=(re,def)=>{ const i=H.findIndex(h=>re.test(h)); return i>=0?i:def; };
   const opt=(sel)=>H.map((h,i)=>`<option value="${i}" ${i===sel?'selected':''}>${esc(h)}</option>`).join('');
-  document.getElementById('at_map').innerHTML=`<div class="f" style="margin-bottom:10px"><label>ជួរកូដបុគ្គលិក<select id="m_code">${opt(guess(/id|code|no|កូដ/i,0))}</select></label>
+  document.getElementById('at_map').innerHTML=conv+`<div class="f" style="margin-bottom:10px"><label>ជួរកូដបុគ្គលិក<select id="m_code">${opt(guess(/id|code|no|កូដ/i,0))}</select></label>
   <label>ជួរថ្ងៃ+ម៉ោង (ឬថ្ងៃ)<select id="m_dt">${opt(guess(/time|date|ពេល|ថ្ងៃ/i,1))}</select></label>
   <label>ជួរម៉ោងដាច់ដោយឡែក (បើមាន)<select id="m_tm"><option value="-1">— គ្មាន —</option>${opt(-1)}</select></label></div>
   <p><button class="b" onclick="attAnalyze()">២. វិភាគ</button></p>`;
