@@ -1,400 +1,389 @@
 <!DOCTYPE html>
 <html lang="km">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ប្រព័ន្ធ HR, Payroll & គណនេយ្យរោងចក្រ</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style type="text/tailwindcss">
-  @layer components {
-    .inp { @apply border rounded-lg px-3 py-2 text-sm w-full; }
-    .btn { @apply bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg px-4 py-2 text-sm; }
-    .btn2 { @apply border rounded-lg px-3 py-1.5 text-xs hover:bg-slate-100; }
-    .card { @apply bg-white p-5 rounded-xl shadow-sm border; }
-    th { @apply p-2.5 border-b bg-slate-100 text-left; }
-    td { @apply p-2.5 border-b; }
-  }
-  body { font-family: 'Kantumruy Pro', sans-serif; }
-  @media print { body * { visibility: hidden; } #ps-area, #ps-area * { visibility: visible; } #ps-area { position: fixed; left: 0; top: 0; width: 100%; padding: 20px; } .no-print { display: none !important; } }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ប្រព័ន្ធ HR និងប្រាក់បៀវត្សរោងចក្រ</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#1c2430;--mute:#6b7685;--line:#e1e6ee;--pri:#1d4ed8;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans Khmer','Khmer OS',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:#0f2a5c;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header h1{font-size:16px;margin:0}
+nav{display:flex;flex-wrap:wrap;gap:4px;background:#fff;padding:6px 10px;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;padding:8px 12px;border-radius:6px;cursor:pointer;font:inherit;color:var(--mute)}
+nav button.on{background:var(--pri);color:#fff}
+main{padding:14px;max-width:1200px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{background:#f0f3f8;font-weight:600;font-size:12px;color:var(--mute)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:8px}
+.row label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:3px}
+button.b{background:var(--pri);color:#fff;border:0;border-radius:6px;padding:7px 12px;cursor:pointer;font:inherit}
+button.b.g{background:#e8edf5;color:var(--ink)}
+button.b.ok{background:var(--ok)} button.b.bad{background:var(--bad)}
+button.b:disabled{opacity:.4;cursor:not-allowed}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;background:#e8edf5}
+.tag.ok{background:#dcfce7;color:var(--ok)} .tag.warn{background:#fef3c7;color:var(--warn)} .tag.bad{background:#fee2e2;color:var(--bad)}
+.note{background:#fffbeb;border:1px solid #fde68a;color:#78350f;padding:8px 10px;border-radius:8px;font-size:12px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:#f0f3f8;border-radius:8px;padding:10px}.kpi b{display:block;font-size:18px}
+@media (max-width:640px){th,td{padding:6px 5px;font-size:12px}}
 </style>
 </head>
-<body class="bg-slate-100 text-slate-800">
+<body>
+<header>
+  <h1>🏭 ប្រព័ន្ធ HR និងប្រាក់បៀវត្ស</h1>
+  <div>តួនាទី (ស្ថានភាពសាកល្បង): <select id="roleSel" onchange="setRole(this.value)">
+    <option value="admin">Admin</option><option value="hr">HR</option>
+    <option value="supervisor">Supervisor</option><option value="accountant">Accountant</option></select></div>
+</header>
+<nav id="nav"></nav>
+<main id="app"></main>
 
-<div id="login" class="min-h-screen flex items-center justify-center p-4">
-  <form id="login-form" class="bg-white p-8 rounded-2xl shadow-lg w-full max-w-md border space-y-4">
-    <h1 class="text-xl font-bold text-center">ប្រព័ន្ធ HR, Payroll & គណនេយ្យ</h1>
-    <input type="text" id="l-email" required placeholder="ឈ្មោះអ្នកប្រើ (Username)" autocomplete="username" autocapitalize="none" class="inp" />
-    <input type="password" id="l-pass" required placeholder="ពាក្យសម្ងាត់" class="inp" />
-    <p id="l-err" class="text-sm text-red-600 hidden"></p>
-    <button id="l-btn" class="btn w-full">ចូលប្រព័ន្ធ</button>
-  </form>
-</div>
+<!-- ======================= CALC ENGINE (pure functions, tested separately) ======================= -->
+<script id="engine">
+const Engine = (() => {
+  const pad = n => String(n).padStart(2,'0');
+  const parseDate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+  const fmtDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+  const daysInMonth = ym => { const [y,m] = ym.split('-').map(Number); return new Date(y,m,0).getDate(); };
 
-<div id="app" class="hidden min-h-screen">
-  <header class="bg-emerald-800 text-white">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
-      <div><b>ប្រព័ន្ធ HR, Payroll & គណនេយ្យ</b><div class="text-xs text-emerald-200" id="me"></div></div>
-      <button onclick="logout()" class="bg-emerald-900 px-3 py-1.5 rounded-lg text-sm">ចាកចេញ</button>
-    </div>
-    <nav class="bg-emerald-900/60"><div class="max-w-7xl mx-auto px-4 flex overflow-x-auto" id="tabs"></div></nav>
-  </header>
-  <main class="max-w-7xl mx-auto p-4 space-y-4">
+  // នាទីចន្លោះ in→out ដោយគាំទ្រវេនឆ្លងអធ្រាត្រ (out <= in មានន័យថាថ្ងៃបន្ទាប់)
+  function spanMinutes(inT, outT){
+    let a = toMin(inT), b = toMin(outT);
+    if (b <= a) b += 1440;
+    return b - a;
+  }
+  // ថ្ងៃធ្វើការរាប់តាមថ្ងៃចាប់ផ្តើមវេន
+  function dayType(dateStr, shift, S){
+    if ((S.holidays||[]).includes(dateStr)) return 'holiday';
+    if (parseDate(dateStr).getDay() === 0) return 'rest';
+    return shift && shift.night ? 'night' : 'normal';
+  }
+  // OT មានតែនាទីដែលចូលតាម step (ឧ. 30 នាទី) ទម្លាក់ចុះ
+  function otFor(rec, shift, S){
+    if (rec.status !== 'present' || !rec.in || !rec.out) return {type:null, minutes:0, worked:0};
+    const worked = Math.max(0, spanMinutes(rec.in, rec.out) - (shift.breakMin||0));
+    const type = dayType(rec.date, shift, S);
+    const sched = Math.max(0, spanMinutes(shift.start, shift.end) - (shift.breakMin||0));
+    let ot = (type === 'rest' || type === 'holiday') ? worked : Math.max(0, worked - sched);
+    const step = S.otStepMin || 30;
+    ot = Math.floor(ot/step)*step;
+    return {type, minutes: ot, worked};
+  }
+  function taxFor(amount, brackets){
+    let tax = 0;
+    for (const b of brackets){
+      const hi = b.to == null ? Infinity : b.to;
+      if (amount > b.from) tax += (Math.min(amount, hi) - b.from) * b.rate;
+    }
+    return Math.round(tax);
+  }
+  // គណនាបុគ្គលិក ១ នាក់ ក្នុងខែ ១ (ផលរួមជាចំនួនគត់ រៀល)
+  function computePayroll(emp, ym, recs, shift, S, adjustments, loanInstallments){
+    const lines = [], warnings = [];
+    const dim = daysInMonth(ym);
+    const first = parseDate(ym+'-01'), last = parseDate(ym+'-'+pad(dim));
+    let start = emp.hireDate ? parseDate(emp.hireDate) : first;
+    let end = emp.endDate ? parseDate(emp.endDate) : last;
+    if (start < first) start = first;
+    if (end > last) end = last;
+    const employedDays = end < start ? 0 : Math.round((end - start)/86400000) + 1;
+    const base = Math.round(emp.baseSalary * employedDays / dim);
+    lines.push({type:'earn', label: employedDays<dim ? `ប្រាក់ខែគោល (pro-rata ${employedDays}/${dim} ថ្ងៃ)` : 'ប្រាក់ខែគោល', amount: base});
 
-    <section id="v-employees" class="space-y-4">
-      <form id="emp-form" class="card grid md:grid-cols-7 gap-3">
-        <input id="e-code" class="inp" placeholder="លេខកូដ" required />
-        <input id="e-name" class="inp" placeholder="ឈ្មោះពេញ" required />
-        <input id="e-dept" class="inp" placeholder="ផ្នែក/ខ្សែ" />
-        <select id="e-shift" class="inp"></select>
-        <input id="e-sal" type="number" step="0.01" min="0" class="inp" placeholder="ប្រាក់ខែគោល ($)" required />
-        <input id="e-dep" type="number" min="0" class="inp" placeholder="អ្នកពឹងផ្អែក" value="0" />
-        <button class="btn">+ រក្សាទុក</button>
-      </form>
-      <div class="card overflow-x-auto"><input id="e-search" oninput="renderEmp()" class="inp max-w-xs mb-3" placeholder="ស្វែងរក..." /><div id="emp-tbl"></div></div>
-    </section>
+    const hourly = emp.baseSalary / S.workDays / S.hoursPerDay;
+    const otMin = {};
+    for (const r of recs){
+      if (!r.otApproved) continue;
+      const o = otFor(r, shift, S);
+      if (o.minutes > 0) otMin[o.type] = (otMin[o.type]||0) + o.minutes;
+    }
+    let totalOtH = 0;
+    for (const t of Object.keys(otMin)){
+      const h = otMin[t]/60; totalOtH += h;
+      const mult = S.otMult[t];
+      lines.push({type:'earn', label:`OT ${S.otLabels[t]} ${h}ម៉ោង × ${mult}`, amount: Math.round(h*hourly*mult), qty:h, rate:Math.round(hourly), mult});
+    }
+    if (totalOtH > (S.maxOtHoursMonth||1e9)) warnings.push(`OT ${totalOtH} ម៉ោង លើសកំណត់ ${S.maxOtHoursMonth}`);
 
-    <section id="v-shifts" class="hidden space-y-4">
-      <form id="shift-form" class="card grid md:grid-cols-6 gap-3 items-center">
-        <input id="s-name" class="inp" placeholder="ឈ្មោះវេន" required />
-        <input id="s-start" type="time" class="inp" required />
-        <input id="s-end" type="time" class="inp" required />
-        <input id="s-grace" type="number" class="inp" value="10" />
-        <label class="text-sm"><input type="checkbox" id="s-night" /> ឆ្លងយប់</label>
-        <button class="btn">+ បន្ថែមវេន</button>
-      </form>
-      <div class="card overflow-x-auto" id="shift-tbl"></div>
-    </section>
+    let taxableAllow = 0, nonTaxAllow = 0;
+    for (const a of (emp.allowances||[])){
+      lines.push({type:'earn', label:`ប្រាក់ឧបត្ថម្ភ: ${a.name}`, amount:a.amount, taxable:!!a.taxable});
+      if (a.taxable) taxableAllow += a.amount; else nonTaxAllow += a.amount;
+    }
+    let adjPos = 0, adjNeg = 0;
+    for (const j of adjustments){
+      if (j.amount >= 0){ adjPos += j.amount; lines.push({type:'earn', label:`កែតម្រូវ: ${j.reason}`, amount:j.amount, taxable:true}); }
+      else { adjNeg += -j.amount; lines.push({type:'ded', label:`កែតម្រូវ: ${j.reason}`, amount:-j.amount}); }
+    }
+    const absent = recs.filter(r => r.status==='absent' || r.status==='leave_unpaid').length;
+    const absAmt = Math.round(emp.baseSalary / S.workDays * absent);
+    if (absent) lines.push({type:'ded', label:`អវត្តមាន/ច្បាប់គ្មានប្រាក់ ${absent} ថ្ងៃ`, amount:absAmt});
 
-    <section id="v-attendance" class="hidden space-y-4">
-      <form id="att-form" class="card grid md:grid-cols-6 gap-3">
-        <select id="a-emp" class="inp md:col-span-2" required></select>
-        <input id="a-date" type="date" class="inp" required />
-        <input id="a-late" type="number" min="0" value="0" class="inp" title="មកយឺត (នាទី)" />
-        <input id="a-ot" type="number" step="0.5" min="0" value="0" class="inp" title="ម៉ោង OT" />
-        <select id="a-rate" class="inp"></select>
-        <select id="a-status" class="inp">
-          <option value="present">មកធ្វើការ</option><option value="late">មកយឺត</option>
-          <option value="leave">មានច្បាប់</option><option value="absent">អវត្តមានគ្មានច្បាប់</option>
-        </select>
-        <button class="btn md:col-span-2">+ រក្សាទុកវត្តមាន</button>
-      </form>
-      <div class="card overflow-x-auto" id="att-tbl"></div>
-    </section>
+    const otAmt = lines.filter(l=>l.type==='earn' && l.label.startsWith('OT')).reduce((s,l)=>s+l.amount,0);
+    const gross = base + otAmt + taxableAllow + nonTaxAllow + adjPos;
 
-    <section id="v-payroll" class="hidden space-y-4">
-      <div class="card space-y-3">
-        <div class="flex flex-wrap gap-2 items-center">
-          <input id="f-month" type="month" class="inp max-w-[11rem]" onchange="renderPay()" />
-          <button class="btn" onclick="runMonth()">គណនាទាំងអស់ (Draft)</button>
-          <button class="btn2" onclick="setStatus('approved')">អនុម័ត</button>
-          <button class="btn2" onclick="setStatus('locked')">ចាក់សោខែ</button>
-          <button class="btn2" onclick="showJournal()">Journal</button>
-          <button class="btn2" onclick="exportRegister()">Payroll Register (CSV)</button>
-          <button class="btn2" onclick="exportBank()">បញ្ជីផ្ទេរប្រាក់ (CSV)</button>
-        </div>
-        <p id="warn" class="text-sm text-amber-700"></p>
-        <p class="text-xs text-slate-500">ដំណើរការ៖ Draft → អនុម័ត (អ្នកផ្សេងពីអ្នកគណនា) → ចាក់សោ។ ខែដែលចាក់សោរួច កែវត្តមាន/ប្រាក់ខែមិនបានទេ។</p>
-      </div>
-      <div class="card overflow-x-auto" id="pay-tbl"></div>
-      <div class="card hidden overflow-x-auto" id="journal"></div>
-    </section>
+    const nssfBase = Math.min(base, S.nssf.ceiling);
+    const nssfEmp = emp.nssfExempt ? 0 : Math.round(nssfBase * S.nssf.empRate);
+    const nssfEr  = emp.nssfExempt ? 0 : Math.round(nssfBase * S.nssf.erRate);
+    if (nssfEmp) lines.push({type:'ded', label:'NSSF (បុគ្គលិក)', amount:nssfEmp});
 
-    <section id="v-users" class="hidden space-y-4">
-      <form id="user-form" class="card grid md:grid-cols-4 gap-3">
-        <input id="u-name" class="inp" placeholder="Username" required autocapitalize="none" autocomplete="off" />
-        <input id="u-pass" type="text" class="inp" placeholder="Password" required minlength="4" autocomplete="off" />
-        <select id="u-role" class="inp">
-          <option value="payroll">payroll</option>
-          <option value="supervisor">supervisor</option>
-          <option value="admin">admin</option>
-        </select>
-        <button class="btn">+ បង្កើតអ្នកប្រើ</button>
-      </form>
-      <p id="u-msg" class="text-sm"></p>
-      <div class="card overflow-x-auto" id="user-tbl"></div>
-    </section>
+    const taxable = Math.max(0, base - absAmt + otAmt + taxableAllow + adjPos - nssfEmp - (emp.dependents||0)*S.dependentDeduction);
+    const tax = taxFor(taxable, S.taxBrackets);
+    if (tax) lines.push({type:'ded', label:'ពន្ធលើប្រាក់ខែ', amount:tax});
 
-    <section id="v-settings" class="hidden card space-y-3">
-      <p class="text-sm text-amber-700">⚠ អត្រា NSSF ពន្ធ និង OT ខាងក្រោមត្រូវផ្ទៀងផ្ទាត់ជាមួយក្រសួងការងារ/គ.ជ.ស.ស./អគ្គនាយកដ្ឋានពន្ធដារ មុនប្រើជាក់ស្តែង។ តម្លៃលំនាំដើមមិនមែនជាអត្រាផ្លូវការទេ។</p>
-      <div class="grid md:grid-cols-4 gap-3 text-sm" id="set-form"></div>
-      <button class="btn" onclick="saveSettings()">រក្សាទុកការកំណត់</button>
-    </section>
-  </main>
-</div>
+    let loan = 0;
+    for (const i of loanInstallments){ loan += i.amount; lines.push({type:'ded', label:`សងកម្ចី/ប្រាក់កក់`, amount:i.amount}); }
 
-<div id="ps-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-  <div class="bg-white rounded-xl max-w-lg w-full p-6">
-    <div id="ps-area" class="border-2 border-slate-800 p-5 rounded-lg"></div>
-    <div class="flex justify-end gap-2 mt-4 no-print">
-      <button class="btn2" onclick="document.getElementById('ps-modal').classList.add('hidden')">បិទ</button>
-      <button class="btn" onclick="window.print()">បោះពុម្ព</button>
-    </div>
-  </div>
-</div>
+    const ded = lines.filter(l=>l.type==='ded').reduce((s,l)=>s+l.amount,0);
+    const netRaw = gross - ded;
+    const rt = S.roundTo || 1;
+    let net = Math.round(netRaw/rt)*rt;
+    const rounding = net - netRaw;
+    if (net < 0){ warnings.push('ប្រាក់សុទ្ធអវិជ្ជមាន — ពិនិត្យការកាត់'); }
+    if (!emp.account && emp.payMethod !== 'cash') warnings.push('ខ្វះលេខគណនី');
+    return {employeeId:emp.id, gross, deductions:ded, tax, nssfEmp, nssfEr, taxable, net, rounding, laborCost: gross + nssfEr, lines, warnings, otMinutes:otMin};
+  }
+  return {spanMinutes, dayType, otFor, taxFor, computePayroll, daysInMonth, parseDate, fmtDate};
+})();
+</script>
 
-<script>
-const SUPABASE_URL = 'https://vwquhzpgontvlslkgkdq.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_tzpg9cMGb5lAp_ZYrF9Brw_0q89-RjJ';
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const DOMAIN = '@payroll.local'; // Supabase Auth ត្រូវការទម្រង់អ៊ីមែលផ្ទៃក្នុង អ្នកប្រើមិនឃើញវាទេ
-
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
-const usd = x => '$' + Number(x || 0).toFixed(2);
-const tbl = (h, rows) => `<table class="w-full text-sm"><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
-
-// ការកំណត់លំនាំដើម (ត្រូវផ្ទៀងផ្ទាត់ - មិនមែនអត្រាផ្លូវការ)
-const S0 = { workDays: 26, hoursDay: 8, otTypes: 'ថ្ងៃធម្មតា=1.5\nយប់/អាទិត្យ/បុណ្យ=2', nssfEmp: 0, nssfEr: 0, nssfCap: 0, fx: 4100, dep: 0, brackets: '', warnPct: 20 };
-let S = { ...S0 }, me = '', shifts = [], emps = [], atts = [], pays = [];
-
-// ---------- Auth ----------
-async function checkSession() {
-  const { data: { session } } = await db.auth.getSession();
-  $('login').classList.toggle('hidden', !!session);
-  $('app').classList.toggle('hidden', !session);
-  if (!session) return;
-  me = session.user.email.replace(DOMAIN, '');
-  const { data: pf } = await db.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
-  myRole = pf ? pf.role : '';
-  $('me').textContent = me + (myRole ? ' (' + myRole + ')' : '');
-  TABS = myRole === 'admin' ? [...BASE_TABS, ['users', '៦. អ្នកប្រើ']] : BASE_TABS;
-  buildTabs();
-  await loadAll();
-  if (myRole === 'admin') await loadUsers();
-}
-$('login-form').addEventListener('submit', async e => {
-  e.preventDefault();
-  const btn = $('l-btn'); btn.disabled = true;
-  const { error } = await db.auth.signInWithPassword({ email: $('l-email').value.trim().toLowerCase().split('@')[0] + DOMAIN, password: $('l-pass').value });
-  btn.disabled = false;
-  if (error) { $('l-err').textContent = error.message; $('l-err').classList.remove('hidden'); }
-  else { $('l-err').classList.add('hidden'); $('l-pass').value = ''; checkSession(); }
+<!-- ======================= APP ======================= -->
+<script id="app-code">
+const KEY = 'hrpay_master_v1';
+const defaults = () => ({
+  settings: {
+    workDays:26, hoursPerDay:8, otStepMin:30, maxOtHoursMonth:40, roundTo:100, dependentDeduction:150000,
+    otMult:{normal:1.5, night:2, rest:2, holiday:2},
+    otLabels:{normal:'ធម្មតា', night:'យប់', rest:'ថ្ងៃអាទិត្យ', holiday:'ថ្ងៃបុណ្យ'},
+    nssf:{empRate:0.02, erRate:0.054, ceiling:1200000},
+    taxBrackets:[{from:0,to:1500000,rate:0},{from:1500000,to:2000000,rate:0.05},{from:2000000,to:8500000,rate:0.10},{from:8500000,to:12500000,rate:0.15},{from:12500000,to:null,rate:0.20}],
+    holidays:['2026-12-29'], exchangeRate:4100
+  },
+  shifts:[
+    {id:'s1',name:'ព្រឹក',start:'07:00',end:'16:00',breakMin:60,night:false},
+    {id:'s2',name:'ល្ងាច',start:'15:00',end:'24:00',breakMin:60,night:false},
+    {id:'s3',name:'យប់',start:'22:00',end:'07:00',breakMin:60,night:true}],
+  employees:[
+    {id:'e1',code:'E001',nameKm:'សុខ ដារា',nameEn:'Sok Dara',gender:'M',dept:'ដេរ',position:'ជាងដេរ',hireDate:'2024-03-01',endDate:'',contract:'UDC',baseSalary:1040000,shiftId:'s1',payMethod:'bank',bank:'ABA',account:'000111222',dependents:0,nssfExempt:false,status:'active',allowances:[{name:'ម្ហូប',amount:130000,taxable:false}]},
+    {id:'e2',code:'E002',nameKm:'ចាន់ សុភា',nameEn:'Chan Sophea',gender:'F',dept:'កាត់',position:'ជាងកាត់',hireDate:'2025-06-01',endDate:'',contract:'CDD',baseSalary:3000000,shiftId:'s3',payMethod:'bank',bank:'Wing',account:'098111222',dependents:1,nssfExempt:false,status:'active',allowances:[]},
+    {id:'e3',code:'E003',nameKm:'ហេង ម៉ានី',nameEn:'Heng Mani',gender:'F',dept:'វេចខ្ចប់',position:'កម្មករ',hireDate:'2026-11-16',endDate:'',contract:'សាកល្បង',baseSalary:1040000,shiftId:'s2',payMethod:'cash',bank:'',account:'',dependents:0,nssfExempt:false,status:'active',allowances:[]}],
+  attendance:[], loans:[], adjustments:[], periods:{}, audit:[], history:[]
 });
-async function logout() {
-  await db.auth.signOut();
-  shifts = []; emps = []; atts = []; pays = []; myRole = '';
-  $('l-pass').value = '';
-  checkSession();
-}
-db.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') checkSession(); });
-async function audit(action, detail) { await db.from('audit_logs').insert([{ user_email: me, action, detail }]); }
+let S = (()=>{ try{ return JSON.parse(localStorage.getItem(KEY)) || defaults(); }catch(e){ return defaults(); } })();
+let role = 'admin', tab = 'emp', month = new Date().toISOString().slice(0,7);
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+const log = (action, detail) => { S.audit.unshift({at:new Date().toISOString(), role, action, detail}); S.audit = S.audit.slice(0,500); save(); };
+const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R = n => Math.round(n).toLocaleString('en-US');
+const uid = p => p + Math.random().toString(36).slice(2,8);
+const PERM = {
+  admin:['emp','shift','att','pay','set','audit'], hr:['emp','shift','att'],
+  supervisor:['att'], accountant:['att','pay','audit']};
+const TABS = {emp:'បុគ្គលិក',shift:'វេន',att:'វត្តមាន & OT',pay:'ប្រាក់បៀវត្ស',set:'ការកំណត់',audit:'កំណត់ហេតុ'};
+const can = t => PERM[role].includes(t);
+const canSeeSalary = () => role==='admin' || role==='accountant';
+const shiftOf = id => S.shifts.find(s=>s.id===id);
+const empOf = id => S.employees.find(e=>e.id===id);
 
-// ---------- Tabs ----------
-const BASE_TABS = [['employees', '១. បុគ្គលិក'], ['shifts', '២. វេន'], ['attendance', '៣. វត្តមាន & OT'], ['payroll', '៤. ប្រាក់បៀវត្ស & គណនេយ្យ'], ['settings', '៥. ការកំណត់']];
-let TABS = BASE_TABS, myRole = '';
-function buildTabs() {
-  $('tabs').innerHTML = TABS.map(([k, t]) => `<button id="t-${k}" onclick="tab('${k}')" class="px-4 py-2.5 text-sm border-b-2 whitespace-nowrap">${t}</button>`).join('');
-  tab('employees');
+function setRole(r){ role=r; if(!can(tab)) tab=PERM[r][0]; render(); }
+function go(t){ tab=t; render(); }
+function render(){
+  document.getElementById('roleSel').value = role;
+  document.getElementById('nav').innerHTML = PERM[role].map(t=>`<button class="${t===tab?'on':''}" onclick="go('${t}')">${TABS[t]}</button>`).join('');
+  document.getElementById('app').innerHTML = ({emp:vEmp,shift:vShift,att:vAtt,pay:vPay,set:vSet,audit:vAudit})[tab]();
 }
-function tab(k) {
-  TABS.forEach(([x]) => {
-    $('v-' + x).classList.toggle('hidden', x !== k);
-    $('t-' + x).className = 'px-4 py-2.5 text-sm border-b-2 whitespace-nowrap ' + (x === k ? 'border-white text-white' : 'border-transparent text-emerald-200');
+
+/* ---------- បុគ្គលិក ---------- */
+function vEmp(){
+  const rows = S.employees.map(e=>`<tr><td>${esc(e.code)}</td><td>${esc(e.nameKm)}<br><small>${esc(e.nameEn)}</small></td><td>${esc(e.dept)} / ${esc(e.position)}</td>
+    <td>${esc(shiftOf(e.shiftId)?.name||'-')}</td><td class="n">${canSeeSalary()||role==='hr'?R(e.baseSalary):'••••'}</td>
+    <td><span class="tag ${e.status==='active'?'ok':'bad'}">${e.status==='active'?'ធ្វើការ':'បិទ'}</span></td>
+    <td><button class="b g" onclick="toggleEmp('${e.id}')">${e.status==='active'?'បិទ':'បើក'}</button></td></tr>`).join('');
+  return `<div class="card"><h2>បន្ថែមបុគ្គលិក</h2>
+  <div class="row">
+   <label>លេខកូដ<input id="n_code"></label><label>ឈ្មោះខ្មែរ<input id="n_km"></label><label>ឈ្មោះឡាតាំង<input id="n_en"></label>
+   <label>ផ្នែក<input id="n_dept"></label><label>តួនាទី<input id="n_pos"></label>
+   <label>ថ្ងៃចូល<input type="date" id="n_hire"></label>
+   <label>ប្រាក់ខែគោល (រៀល)<input type="number" id="n_sal"></label>
+   <label>វេន<select id="n_shift">${S.shifts.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
+   <label>បើកប្រាក់<select id="n_pm"><option value="cash">សាច់ប្រាក់</option><option value="bank">ធនាគារ/Wing</option></select></label>
+   <label>លេខគណនី<input id="n_acc"></label><label>អ្នកពឹងផ្អែក<input type="number" id="n_dep" value="0" style="width:70px"></label>
+   <button class="b" onclick="addEmp()">បន្ថែម</button></div></div>
+  <div class="card"><h2>បញ្ជីបុគ្គលិក (${S.employees.length})</h2><div class="scroll"><table><tr><th>កូដ</th><th>ឈ្មោះ</th><th>ផ្នែក/តួនាទី</th><th>វេន</th><th class="n">ប្រាក់ខែ</th><th>ស្ថានភាព</th><th></th></tr>${rows}</table></div></div>`;
+}
+function addEmp(){
+  const v = id => document.getElementById(id).value.trim();
+  if(!v('n_code')||!v('n_km')||!(+v('n_sal')>0)) return alert('សូមបំពេញ កូដ ឈ្មោះ និងប្រាក់ខែ');
+  if(S.employees.some(e=>e.code===v('n_code'))) return alert('កូដស្ទួន');
+  const e = {id:uid('e'),code:v('n_code'),nameKm:v('n_km'),nameEn:v('n_en'),dept:v('n_dept'),position:v('n_pos'),hireDate:v('n_hire'),endDate:'',contract:'CDD',baseSalary:+v('n_sal'),shiftId:v('n_shift'),payMethod:v('n_pm'),bank:'',account:v('n_acc'),dependents:+v('n_dep')||0,nssfExempt:false,status:'active',allowances:[]};
+  S.employees.push(e); S.history.push({empId:e.id,field:'baseSalary',old:null,new:e.baseSalary,effective:e.hireDate||month+'-01',by:role});
+  log('បន្ថែមបុគ្គលិក', e.code); render();
+}
+function toggleEmp(id){ const e=empOf(id); e.status = e.status==='active'?'inactive':'active'; log('ប្តូរស្ថានភាព', e.code+' → '+e.status); render(); }
+
+/* ---------- វេន ---------- */
+function vShift(){
+  return `<div class="card"><h2>ប្រភេទវេន</h2><div class="note">វេនយប់ដែលម៉ោងចេញ ≤ ម៉ោងចូល ត្រូវចាត់ជាថ្ងៃបន្ទាប់ ហើយរាប់ជាថ្ងៃធ្វើការនៃថ្ងៃចាប់ផ្តើមវេន។</div>
+  <table><tr><th>ឈ្មោះ</th><th>ចូល</th><th>ចេញ</th><th>សម្រាក(នាទី)</th><th>វេនយប់</th><th>ម៉ោងធ្វើការពិត</th></tr>
+  ${S.shifts.map(s=>`<tr><td>${esc(s.name)}</td><td>${s.start}</td><td>${s.end}</td><td>${s.breakMin}</td><td>${s.night?'បាទ/ចាស':'-'}</td><td>${(Engine.spanMinutes(s.start,s.end)-s.breakMin)/60} ម៉ោង</td></tr>`).join('')}</table></div>
+  <div class="card"><h2>បន្ថែមវេន</h2><div class="row">
+  <label>ឈ្មោះ<input id="s_n"></label><label>ចូល<input type="time" id="s_s"></label><label>ចេញ<input type="time" id="s_e"></label>
+  <label>សម្រាក(នាទី)<input type="number" id="s_b" value="60" style="width:90px"></label><label>វេនយប់<select id="s_ni"><option value="0">ទេ</option><option value="1">បាទ/ចាស</option></select></label>
+  <button class="b" onclick="addShift()">បន្ថែម</button></div></div>`;
+}
+function addShift(){
+  const v=id=>document.getElementById(id).value;
+  if(!v('s_n')||!v('s_s')||!v('s_e')) return alert('សូមបំពេញឱ្យគ្រប់');
+  S.shifts.push({id:uid('s'),name:v('s_n'),start:v('s_s'),end:v('s_e'),breakMin:+v('s_b')||0,night:v('s_ni')==='1'}); log('បន្ថែមវេន',v('s_n')); render();
+}
+
+/* ---------- វត្តមាន & OT ---------- */
+function vAtt(){
+  const list = S.attendance.filter(a=>a.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date));
+  const rows = list.map(a=>{ const e=empOf(a.empId), sh=shiftOf(e.shiftId), o=Engine.otFor(a,sh,S.settings), locked=S.periods[month]?.status==='locked'||S.periods[month]?.status==='paid'||S.periods[month]?.status==='approved';
+    return `<tr><td>${a.date}</td><td>${esc(e.nameKm)}</td><td>${a.status}</td><td>${a.in||''}–${a.out||''}</td><td>${o.type?S.settings.otLabels[o.type]:''}</td>
+    <td class="n">${o.minutes?o.minutes/60:''}</td>
+    <td>${o.minutes?(a.otApproved?'<span class="tag ok">អនុម័ត</span>':'<span class="tag warn">រង់ចាំ</span>'):''}</td>
+    <td>${o.minutes&&!a.otApproved&&(role==='supervisor'||role==='admin')&&!locked?`<button class="b ok" onclick="apprOT('${a.id}')">អនុម័ត</button>`:''}
+    ${!locked?`<button class="b g" onclick="delAtt('${a.id}')">លុប</button>`:''}</td></tr>`}).join('');
+  return `<div class="card"><h2>កត់វត្តមាន</h2><div class="row">
+  <label>បុគ្គលិក<select id="a_e">${S.employees.filter(e=>e.status==='active').map(e=>`<option value="${e.id}">${esc(e.code)} ${esc(e.nameKm)}</option>`).join('')}</select></label>
+  <label>ថ្ងៃចាប់ផ្តើមវេន<input type="date" id="a_d" value="${month}-01"></label>
+  <label>ស្ថានភាព<select id="a_s"><option value="present">មកធ្វើការ</option><option value="absent">អវត្តមាន</option><option value="leave_paid">ច្បាប់មានប្រាក់</option><option value="leave_unpaid">ច្បាប់គ្មានប្រាក់</option></select></label>
+  <label>ចូល<input type="time" id="a_i"></label><label>ចេញ<input type="time" id="a_o"></label>
+  <button class="b" onclick="addAtt()">កត់</button></div></div>
+  <div class="card"><div class="row"><label>ខែ<input type="month" value="${month}" onchange="month=this.value;render()"></label></div>
+  <div class="scroll"><table><tr><th>ថ្ងៃ</th><th>បុគ្គលិក</th><th>ស្ថានភាព</th><th>ម៉ោង</th><th>ប្រភេទ OT</th><th class="n">OT (ម៉ោង)</th><th>OT</th><th></th></tr>${rows||'<tr><td colspan="8">មិនទាន់មានទិន្នន័យ</td></tr>'}</table></div></div>`;
+}
+function addAtt(){
+  const v=id=>document.getElementById(id).value;
+  const p=S.periods[v('a_d').slice(0,7)]; if(p && ['approved','locked','paid'].includes(p.status)) return alert('ខែនេះបានអនុម័ត/បិទរួចហើយ');
+  if(!v('a_d')) return alert('ជ្រើសថ្ងៃ');
+  if(S.attendance.some(a=>a.empId===v('a_e')&&a.date===v('a_d'))) return alert('មានកត់រួចហើយក្នុងថ្ងៃនេះ');
+  if(v('a_s')==='present' && (!v('a_i')||!v('a_o'))) return alert('ត្រូវការម៉ោងចូល/ចេញ');
+  S.attendance.push({id:uid('a'),empId:v('a_e'),date:v('a_d'),status:v('a_s'),in:v('a_i'),out:v('a_o'),otApproved:false});
+  log('កត់វត្តមាន',v('a_d')); render();
+}
+function apprOT(id){ const a=S.attendance.find(x=>x.id===id); a.otApproved=true; log('អនុម័ត OT',a.date+' '+empOf(a.empId).code); render(); }
+function delAtt(id){ S.attendance=S.attendance.filter(a=>a.id!==id); log('លុបវត្តមាន',id); render(); }
+
+/* ---------- ប្រាក់បៀវត្ស ---------- */
+function prevMonth(ym){ const [y,m]=ym.split('-').map(Number); const d=new Date(y,m-2,1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function runPayroll(){
+  const p=S.periods[month]; if(p && p.status!=='draft') return alert('ខែនេះមិនមែន Draft ទេ គណនាឡើងវិញមិនបាន');
+  const items = S.employees.filter(e=>e.status==='active' || (e.endDate && e.endDate.startsWith(month))).map(e=>{
+    const recs = S.attendance.filter(a=>a.empId===e.id && a.date.startsWith(month));
+    const adj = S.adjustments.filter(j=>j.empId===e.id && j.applyMonth===month);
+    const loans = S.loans.filter(l=>l.empId===e.id).flatMap(l=>l.installments.filter(i=>i.month===month&&!i.paid));
+    return {...Engine.computePayroll(e,month,recs,shiftOf(e.shiftId),S.settings,adj,loans), code:e.code, name:e.nameKm};
   });
+  S.periods[month] = {status:'draft', items, rules:null, createdAt:new Date().toISOString()};
+  log('គណនា Draft', month); render();
 }
-buildTabs();
-$('f-month').value = new Date().toISOString().slice(0, 7);
-
-async function loadAll() { await loadSettings(); await loadShifts(); await loadEmps(); await loadAtts(); await loadPays(); }
-
-// ---------- User management (admin only) ----------
-async function loadUsers() {
-  const { data } = await db.from('profiles').select('*').order('created_at');
-  $('user-tbl').innerHTML = tbl(['Username', 'Role', 'បង្កើតនៅ'], (data || []).map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.role)}</td><td>${esc((u.created_at || '').slice(0, 10))}</td></tr>`).join(''));
+function setStatus(next){
+  const p=S.periods[month];
+  if(next==='approved'){ if(p.items.some(i=>i.net<0)) return alert('មានប្រាក់សុទ្ធអវិជ្ជមាន សូមដោះស្រាយមុន');
+    if(S.attendance.some(a=>a.date.startsWith(month)&&Engine.otFor(a,shiftOf(empOf(a.empId).shiftId),S.settings).minutes>0&&!a.otApproved)&&!confirm('មាន OT រង់ចាំអនុម័ត (នឹងមិនចូលប្រាក់ខែ)។ បន្តទេ?')) return; }
+  if(next==='locked'){ p.rules = JSON.parse(JSON.stringify(S.settings)); S.loans.forEach(l=>l.installments.forEach(i=>{ if(i.month===month) i.paid=true; })); }
+  p.status=next; log('ស្ថានភាពប្រាក់បៀវត្ស '+month, next); render();
 }
-$('user-form').addEventListener('submit', async e => {
-  e.preventDefault();
-  const body = { username: $('u-name').value, password: $('u-pass').value, role: $('u-role').value };
-  const m = $('u-msg');
-  const { data, error } = await db.functions.invoke('create-user', { body });
-  const err = (data && data.error) || (error && error.message);
-  if (err) { m.className = 'text-sm text-red-600'; m.textContent = err; return; }
-  m.className = 'text-sm text-emerald-700'; m.textContent = 'បង្កើតរួច៖ ' + body.username + ' (' + body.role + ')';
-  e.target.reset(); loadUsers();
-});
-
-// ---------- Settings ----------
-const SFIELDS = [['workDays', 'ថ្ងៃធ្វើការ/ខែ'], ['hoursDay', 'ម៉ោង/ថ្ងៃ'], ['nssfEmp', 'NSSF បុគ្គលិក (%)'], ['nssfEr', 'NSSF និយោជក (%)'], ['nssfCap', 'ប្រាក់ខែអតិបរមាសម្រាប់ NSSF ($, 0=គ្មាន)'], ['fx', 'អត្រាប្តូរ (រៀល/$)'], ['dep', 'ពន្ធ៖ បន្ថយក្នុងម្នាក់ពឹងផ្អែក (រៀល/ខែ)'], ['warnPct', 'ព្រមានពេល Net ប្តូរលើស (%)']];
-async function loadSettings() {
-  const { data } = await db.from('settings').select('data').eq('id', 1).maybeSingle();
-  S = { ...S0, ...(data ? data.data : {}) };
-  $('set-form').innerHTML = SFIELDS.map(([k, l]) => `<label>${l}<input id="s_${k}" type="number" step="any" class="inp" value="${esc(S[k])}"></label>`).join('') +
-    `<label class="md:col-span-2">ប្រភេទ OT (មួយបន្ទាត់៖ ឈ្មោះ=អត្រាគុណ)<textarea id="s_otTypes" rows="3" class="inp">${esc(S.otTypes)}</textarea></label>` +
-    `<label class="md:col-span-2">តារាងពន្ធ (មួយបន្ទាត់៖ ចាប់ពី(រៀល),អត្រា%)<textarea id="s_brackets" rows="3" class="inp" placeholder="0,0&#10;1500000,5">${esc(S.brackets)}</textarea></label>`;
-  $('a-rate').innerHTML = otList().map(o => `<option value="${o.m}">${esc(o.n)} (${o.m}x)</option>`).join('');
+function vPay(){
+  const p=S.periods[month], prev=S.periods[prevMonth(month)];
+  let body='';
+  if(p){
+    const rows=p.items.map(i=>{ const pi=prev?.items.find(x=>x.employeeId===i.employeeId); const chg=pi?(i.net-pi.net)/(pi.net||1):null;
+      const flag=[...i.warnings, ...(chg!==null&&Math.abs(chg)>0.2?[`ប្រែប្រួល ${(chg*100).toFixed(0)}% ពីខែមុន`]:[]), ...(!pi&&prev?['បុគ្គលិកថ្មី/គ្មានខែមុន']:[])];
+      return `<tr><td>${esc(i.code)}</td><td>${esc(i.name)}</td><td class="n">${R(i.gross)}</td><td class="n">${R(i.nssfEmp)}</td><td class="n">${R(i.tax)}</td><td class="n">${R(i.deductions)}</td><td class="n"><b>${R(i.net)}</b></td><td class="n">${R(i.laborCost)}</td>
+      <td>${flag.map(f=>`<span class="tag warn">${esc(f)}</span>`).join(' ')}</td><td><button class="b g" onclick="payslip('${i.employeeId}')">Payslip</button></td></tr>`}).join('');
+    const tot=k=>p.items.reduce((s,i)=>s+i[k],0);
+    const st={draft:'Draft',approved:'អនុម័តរួច',locked:'បិទ (Lock)',paid:'បានបើកប្រាក់'}[p.status];
+    body=`<div class="grid" style="margin-bottom:12px"><div class="kpi">ស្ថានភាព<b>${st}</b></div><div class="kpi">ប្រាក់សុទ្ធសរុប<b>${R(tot('net'))} ៛</b></div><div class="kpi">NSSF និយោជក<b>${R(tot('nssfEr'))} ៛</b></div><div class="kpi">ចំណាយកម្លាំងពលកម្មសរុប<b>${R(tot('laborCost'))} ៛</b></div></div>
+    <div class="row">
+     <button class="b" ${p.status!=='draft'?'disabled':''} onclick="runPayroll()">គណនាឡើងវិញ</button>
+     <button class="b ok" ${p.status!=='draft'||!(role==='accountant'||role==='admin')?'disabled':''} onclick="setStatus('approved')">អនុម័ត</button>
+     <button class="b ok" ${p.status!=='approved'||!(role==='accountant'||role==='admin')?'disabled':''} onclick="setStatus('locked')">បិទ (Lock)</button>
+     <button class="b ok" ${p.status!=='locked'||!(role==='accountant'||role==='admin')?'disabled':''} onclick="setStatus('paid')">បានបើកប្រាក់</button>
+     <button class="b g" onclick="exportBank()">នាំចេញបញ្ជីធនាគារ (CSV)</button></div>
+    <div class="scroll"><table><tr><th>កូដ</th><th>ឈ្មោះ</th><th class="n">ចំណូលសរុប</th><th class="n">NSSF</th><th class="n">ពន្ធ</th><th class="n">កាត់សរុប</th><th class="n">ប្រាក់សុទ្ធ</th><th class="n">ចំណាយសរុប</th><th>ព្រមាន</th><th></th></tr>${rows}</table></div>`;
+  } else body='<p>មិនទាន់បានគណនាខែនេះទេ។</p><button class="b" onclick="runPayroll()">គណនា (Draft)</button>';
+  return `<div class="card"><h2>ប្រាក់បៀវត្ស</h2><div class="row"><label>ខែ<input type="month" value="${month}" onchange="month=this.value;render()"></label></div>${body}</div>
+  <div class="card"><h2>កែតម្រូវ / កម្ចី</h2><div class="note">ការកែក្រោយ Lock ធ្វើជា adjustment ក្នុងខែបន្ទាប់។ ចំនួនវិជ្ជមាន = បន្ថែម អវិជ្ជមាន = កាត់។</div>
+  <div class="row"><label>បុគ្គលិក<select id="j_e">${S.employees.map(e=>`<option value="${e.id}">${esc(e.code)} ${esc(e.nameKm)}</option>`).join('')}</select></label>
+  <label>អនុវត្តខែ<input type="month" id="j_m" value="${month}"></label><label>ចំនួន (រៀល)<input type="number" id="j_a"></label><label>មូលហេតុ<input id="j_r"></label><button class="b" onclick="addAdj()">បន្ថែម adjustment</button></div>
+  <div class="row"><label>កម្ចី: បុគ្គលិក<select id="l_e">${S.employees.map(e=>`<option value="${e.id}">${esc(e.code)}</option>`).join('')}</select></label>
+  <label>ចំនួនសរុប<input type="number" id="l_a"></label><label>ចំនួនខែសង<input type="number" id="l_n" value="3" style="width:80px"></label><label>ចាប់ផ្តើមខែ<input type="month" id="l_m" value="${month}"></label><button class="b" onclick="addLoan()">បន្ថែមកម្ចី</button></div>
+  <small>Adjustment ${S.adjustments.length} • កម្ចី ${S.loans.length}</small></div>`;
 }
-function otList() { return S.otTypes.split('\n').map(l => l.split('=')).filter(a => a.length === 2 && +a[1] > 0).map(a => ({ n: a[0].trim(), m: +a[1] })); }
-async function saveSettings() {
-  const n = { ...S };
-  SFIELDS.forEach(([k]) => n[k] = Number($('s_' + k).value || 0));
-  n.otTypes = $('s_otTypes').value; n.brackets = $('s_brackets').value;
-  const { error } = await db.from('settings').upsert({ id: 1, data: n });
-  if (error) return alert(error.message);
-  await audit('settings', { old: S, new: n }); S = n; await loadSettings(); alert('រក្សាទុករួច (មានសុពលភាពចំពោះការគណនាថ្មី)');
+function addAdj(){ const v=id=>document.getElementById(id).value; if(!+v('j_a')||!v('j_r')) return alert('បំពេញចំនួន និងមូលហេតុ');
+  const p=S.periods[v('j_m')]; if(p&&p.status!=='draft') return alert('ខែនោះបានអនុម័ត/បិទ ជ្រើសខែបន្ទាប់');
+  S.adjustments.push({id:uid('j'),empId:v('j_e'),applyMonth:v('j_m'),amount:+v('j_a'),reason:v('j_r'),by:role}); log('Adjustment',v('j_r')+' '+v('j_a')); render(); }
+function addLoan(){ const v=id=>document.getElementById(id).value; const amt=+v('l_a'), n=+v('l_n'); if(!(amt>0)||!(n>0)) return alert('ចំនួនមិនត្រឹមត្រូវ');
+  const per=Math.floor(amt/n); let [y,m]=v('l_m').split('-').map(Number); const inst=[];
+  for(let k=0;k<n;k++){ inst.push({month:y+'-'+String(m).padStart(2,'0'),amount:k===n-1?amt-per*(n-1):per,paid:false}); m++; if(m>12){m=1;y++;} }
+  S.loans.push({id:uid('l'),empId:v('l_e'),principal:amt,installments:inst}); log('កម្ចី',amt+'/'+n+'ខែ'); render(); }
+function exportBank(){
+  const p=S.periods[month]; const rows=[['code','name','method','bank','account','net_KHR']];
+  p.items.forEach(i=>{ const e=empOf(i.employeeId); rows.push([e.code,e.nameEn||e.nameKm,e.payMethod,e.bank,e.account,i.net]); });
+  const csv='﻿'+rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=`bank-${month}.csv`; a.click();
 }
-
-// ---------- Shifts ----------
-async function loadShifts() {
-  const { data } = await db.from('shifts').select('*').order('created_at'); shifts = data || [];
-  $('e-shift').innerHTML = '<option value="">-- វេន --</option>' + shifts.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
-  $('shift-tbl').innerHTML = tbl(['វេន', 'ចូល', 'ចេញ', 'ឆ្លងយប់', 'អនុគ្រោះ', ''], shifts.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.start_time)}</td><td>${esc(s.end_time)}</td><td>${s.is_overnight ? 'បាទ/ចាស' : 'ទេ'}</td><td>${esc(s.grace_minutes)}</td><td><button class="text-red-600 text-xs" onclick="delRow('shifts','${esc(s.id)}')">លុប</button></td></tr>`).join(''));
-}
-$('shift-form').addEventListener('submit', async e => {
-  e.preventDefault();
-  const { error } = await db.from('shifts').insert([{ name: $('s-name').value.trim(), start_time: $('s-start').value, end_time: $('s-end').value, grace_minutes: +$('s-grace').value || 0, is_overnight: $('s-night').checked }]);
-  if (error) return alert(error.message); e.target.reset(); loadShifts();
-});
-
-// ---------- Employees ----------
-async function loadEmps() {
-  const { data } = await db.from('employees').select('*, shifts(name)').order('emp_code'); emps = data || [];
-  const opt = '<option value="">-- បុគ្គលិក --</option>' + emps.filter(e => e.active !== false).map(e => `<option value="${esc(e.id)}">${esc(e.emp_code)} - ${esc(e.full_name)}</option>`).join('');
-  $('a-emp').innerHTML = opt; renderEmp();
-}
-function renderEmp() {
-  const k = $('e-search').value.toLowerCase();
-  const rows = emps.filter(e => (e.full_name + e.emp_code).toLowerCase().includes(k)).map(e => `<tr class="${e.active === false ? 'opacity-50' : ''}"><td>${esc(e.emp_code)}</td><td>${esc(e.full_name)}</td><td>${esc(e.department || '-')}</td><td>${esc(e.shifts ? e.shifts.name : '-')}</td><td class="text-right">${usd(e.base_salary)}</td><td>${esc(e.dependents || 0)}</td><td><button class="text-xs text-red-600" onclick="toggleEmp('${esc(e.id)}',${e.active === false})">${e.active === false ? 'បើកវិញ' : 'បិទ'}</button></td></tr>`).join('');
-  $('emp-tbl').innerHTML = tbl(['កូដ', 'ឈ្មោះ', 'ផ្នែក', 'វេន', 'ប្រាក់ខែគោល', 'ពឹងផ្អែក', ''], rows);
-}
-$('emp-form').addEventListener('submit', async e => {
-  e.preventDefault();
-  const p = { emp_code: $('e-code').value.trim(), full_name: $('e-name').value.trim(), department: $('e-dept').value.trim(), shift_id: $('e-shift').value || null, base_salary: r2(+$('e-sal').value || 0), dependents: +$('e-dep').value || 0, active: true };
-  const { error } = await db.from('employees').insert([p]);
-  if (error) return alert(error.message); await audit('employee_add', p); e.target.reset(); loadEmps();
-});
-async function toggleEmp(id, on) { await db.from('employees').update({ active: on }).eq('id', id); await audit('employee_active', { id, on }); loadEmps(); }
-
-// ---------- Attendance ----------
-const frozen = (empId, date) => pays.some(p => p.employee_id === empId && p.month_year === date.slice(0, 7) && p.status !== 'draft');
-async function loadAtts() {
-  const { data } = await db.from('attendance_logs').select('*, employees(emp_code, full_name)').order('work_date', { ascending: false }).limit(100); atts = data || [];
-  $('att-tbl').innerHTML = tbl(['ថ្ងៃ', 'បុគ្គលិក', 'ស្ថានភាព', 'យឺត(នាទី)', 'OT(ម៉ោង)', 'អត្រា', ''], atts.map(a => `<tr><td>${esc(a.work_date)}</td><td>${esc(a.employees ? a.employees.emp_code + ' - ' + a.employees.full_name : '-')}</td><td>${esc(a.status)}</td><td>${esc(a.late_minutes)}</td><td>${esc(a.ot_hours)}</td><td>${esc(a.ot_rate)}x</td><td><button class="text-red-600 text-xs" onclick="delAtt('${esc(a.id)}')">លុប</button></td></tr>`).join(''));
-}
-$('att-form').addEventListener('submit', async e => {
-  e.preventDefault();
-  const p = { employee_id: $('a-emp').value, work_date: $('a-date').value, late_minutes: +$('a-late').value || 0, ot_hours: +$('a-ot').value || 0, ot_rate: +$('a-rate').value || 1.5, status: $('a-status').value };
-  if (frozen(p.employee_id, p.work_date)) return alert('ខែនេះបានអនុម័ត/ចាក់សោរួច។ សូមកែតាម adjustment ក្នុងខែបន្ទាប់។');
-  const { error } = await db.from('attendance_logs').insert([p]);
-  if (error) return alert(error.message); await audit('attendance_add', p); loadAtts();
-});
-async function delAtt(id) {
-  const a = atts.find(x => x.id === id); if (!a) return;
-  if (frozen(a.employee_id, a.work_date)) return alert('ខែនេះបានចាក់សោរួច មិនអាចលុបបានទេ។');
-  if (!confirm('លុបកំណត់ត្រានេះ?')) return;
-  await db.from('attendance_logs').delete().eq('id', id); await audit('attendance_delete', a); loadAtts();
+function payslip(empId){
+  const p=S.periods[month]; const i=p.items.find(x=>x.employeeId===empId); const e=empOf(empId);
+  const rows=i.lines.map(l=>`<tr><td>${esc(l.label)}</td><td style="text-align:right">${l.type==='earn'?R(l.amount):''}</td><td style="text-align:right">${l.type==='ded'?R(l.amount):''}</td></tr>`).join('');
+  const w=window.open('','_blank'); if(!w) return alert('សូមអនុញ្ញាត pop-up');
+  w.document.write(`<html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer&display=swap" rel="stylesheet"><style>body{font-family:'Noto Sans Khmer',sans-serif;padding:24px;max-width:640px;margin:auto}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ccc;padding:6px}</style></head><body>
+  <h2>ប័ណ្ណបើកប្រាក់ខែ — ${month}</h2><p>${esc(e.code)} • ${esc(e.nameKm)} • ${esc(e.dept)}/${esc(e.position)}</p>
+  <table><tr><th style="text-align:left">ចំណុច</th><th>ចំណូល (៛)</th><th>កាត់ (៛)</th></tr>${rows}
+  <tr><td>បង្គត់</td><td></td><td style="text-align:right">${R(-i.rounding)}</td></tr>
+  <tr><th style="text-align:left">ប្រាក់សុទ្ធ</th><th colspan="2" style="text-align:right">${R(i.net)} ៛</th></tr></table>
+  <p style="font-size:12px;color:#666">ស្ថានភាព: ${p.status} • បោះពុម្ពនៅ ${new Date().toLocaleString()}</p>
+  <script>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close();
 }
 
-// ---------- Payroll ----------
-function calcTax(khr) {
-  const b = S.brackets.split('\n').map(l => l.split(',').map(Number)).filter(a => a.length === 2 && !a.some(isNaN)).sort((x, y) => x[0] - y[0]);
-  let t = 0; b.forEach(([from, rate], i) => { const to = i + 1 < b.length ? b[i + 1][0] : Infinity; if (khr > from) t += (Math.min(khr, to) - from) * rate / 100; });
-  return t;
+/* ---------- ការកំណត់ ---------- */
+function vSet(){
+  const s=S.settings;
+  return `<div class="card"><h2>ការកំណត់ប្រព័ន្ធ</h2>
+  <div class="note"><b>ការសន្មត (ត្រូវផ្ទៀងផ្ទាត់ជាមួយច្បាប់ការងារ/NSSF/អគ្គនាយកដ្ឋានពន្ធដារបច្ចុប្បន្ន មុនប្រើពិតប្រាកដ)៖</b> អត្រា OT, NSSF, ពិដានប្រាក់ខែ NSSF, តារាងពន្ធ និងការកាត់បន្ថយអ្នកពឹងផ្អែក ខាងក្រោមជាតម្លៃលំនាំដើមប៉ុណ្ណោះ។</div>
+  <div class="row">
+   <label>ថ្ងៃធ្វើការ/ខែ<input type="number" id="c_wd" value="${s.workDays}"></label>
+   <label>ម៉ោង/ថ្ងៃ<input type="number" id="c_hd" value="${s.hoursPerDay}"></label>
+   <label>OT ជំហាន(នាទី)<input type="number" id="c_st" value="${s.otStepMin}"></label>
+   <label>OT អតិបរមា/ខែ(ម៉ោង)<input type="number" id="c_mx" value="${s.maxOtHoursMonth}"></label>
+   <label>បង្គត់ប្រាក់សុទ្ធ(៛)<input type="number" id="c_rt" value="${s.roundTo}"></label>
+   <label>កាត់បន្ថយ/អ្នកពឹងផ្អែក<input type="number" id="c_dd" value="${s.dependentDeduction}"></label></div>
+  <div class="row">${Object.keys(s.otMult).map(k=>`<label>មេគុណ OT ${esc(s.otLabels[k])}<input type="number" step="0.1" id="m_${k}" value="${s.otMult[k]}" style="width:100px"></label>`).join('')}</div>
+  <div class="row"><label>NSSF បុគ្គលិក<input type="number" step="0.001" id="c_ne" value="${s.nssf.empRate}"></label>
+   <label>NSSF និយោជក (សរុប)<input type="number" step="0.001" id="c_nr" value="${s.nssf.erRate}"></label>
+   <label>ពិដានប្រាក់ខែ NSSF<input type="number" id="c_nc" value="${s.nssf.ceiling}"></label></div>
+  <label style="display:block;font-size:12px;color:var(--mute)">តារាងពន្ធ (JSON: from,to,rate)<br><textarea id="c_tx" rows="5" style="width:100%;font-family:monospace">${esc(JSON.stringify(s.taxBrackets))}</textarea></label>
+  <label style="display:block;font-size:12px;color:var(--mute)">ថ្ងៃបុណ្យ (YYYY-MM-DD ចែកដោយក្បៀស)<br><input id="c_hol" style="width:100%" value="${esc(s.holidays.join(','))}"></label>
+  <p><button class="b" onclick="saveSet()">រក្សាទុក</button> <button class="b bad" onclick="if(confirm('លុបទិន្នន័យទាំងអស់?')){localStorage.removeItem(KEY);S=defaults();render()}">កំណត់ឡើងវិញ (ទិន្នន័យសាកល្បង)</button></p></div>
+  <div class="card"><h2>របៀបរក្សាទិន្នន័យ</h2><p>ពេលនេះទិន្នន័យរក្សាក្នុងកម្មវិធីរុករក (សាកល្បង/រៀនប្រើ)។ សិទ្ធិតាម role នៅទីនេះគ្រាន់តែលាក់ UI មិនមែនសុវត្ថិភាពពិតទេ។ សម្រាប់ប្រើពិត ត្រូវភ្ជាប់ Supabase តាម <code>schema.sql</code> (មាន RLS និង audit trigger) ហើយចូលប្រើដោយ Login ពិត។</p></div>`;
 }
-function calc(e, logs, month, bonus, other, old) {
-  const base = Number(e.base_salary), daily = base / S.workDays, hourly = daily / S.hoursDay;
-  let ot = 0, absent = 0, late = 0;
-  logs.forEach(l => { ot += Number(l.ot_hours) * hourly * Number(l.ot_rate); if (l.status === 'absent') absent++; late += Number(l.late_minutes || 0); });
-  const ded = r2(absent * daily + late / 60 * hourly);
-  ot = r2(ot);
-  const gross = r2(base - ded + ot + bonus);
-  const nb = S.nssfCap > 0 ? Math.min(base, S.nssfCap) : base;
-  const nssf = r2(nb * S.nssfEmp / 100), er = r2(nb * S.nssfEr / 100);
-  const taxableKhr = (gross - nssf) * S.fx - (e.dependents || 0) * S.dep;
-  const tax = taxableKhr > 0 ? r2(calcTax(taxableKhr) / S.fx) : 0;
-  const net = r2(gross - nssf - tax - other);
-  return { employee_id: e.id, month_year: month, base_pay: base, ot_pay: ot, bonus, deductions: ded, other_deduct: other, gross, nssf, tax, employer_nssf: er, net_salary: net, status: 'draft', created_by: (old && old.created_by) || me };
+function saveSet(){
+  const n=id=>+document.getElementById(id).value; const s=S.settings;
+  try{ const tb=JSON.parse(document.getElementById('c_tx').value); if(!Array.isArray(tb)||!tb.length) throw 0; s.taxBrackets=tb; }catch(e){ return alert('តារាងពន្ធមិនត្រឹមត្រូវ'); }
+  Object.assign(s,{workDays:n('c_wd'),hoursPerDay:n('c_hd'),otStepMin:n('c_st'),maxOtHoursMonth:n('c_mx'),roundTo:n('c_rt'),dependentDeduction:n('c_dd')});
+  Object.keys(s.otMult).forEach(k=>s.otMult[k]=n('m_'+k)); s.nssf={empRate:n('c_ne'),erRate:n('c_nr'),ceiling:n('c_nc')};
+  s.holidays=document.getElementById('c_hol').value.split(',').map(x=>x.trim()).filter(Boolean);
+  log('កែ Settings',''); alert('បានរក្សាទុក (មិនប៉ះពាល់ខែដែលបាន Lock)'); render();
 }
-async function loadPays() {
-  const { data } = await db.from('payrolls').select('*, employees(emp_code, full_name, department, bank_account)').order('created_at', { ascending: false }); pays = data || []; renderPay();
+function vAudit(){
+  return `<div class="card"><h2>កំណត់ហេតុ (ចុងក្រោយ ៥០០)</h2><div class="scroll"><table><tr><th>ពេល</th><th>role</th><th>សកម្មភាព</th><th>លម្អិត</th></tr>
+  ${S.audit.map(a=>`<tr><td>${a.at.replace('T',' ').slice(0,19)}</td><td>${esc(a.role)}</td><td>${esc(a.action)}</td><td>${esc(a.detail)}</td></tr>`).join('')}</table></div></div>`;
 }
-const month = () => $('f-month').value;
-async function runMonth(onlyId, ov) {
-  const m = month(); if (!m) return alert('ជ្រើសរើសខែ');
-  const [y, mm] = m.split('-').map(Number), last = String(new Date(y, mm, 0).getDate()).padStart(2, '0');
-  const { data: logs, error } = await db.from('attendance_logs').select('*').gte('work_date', m + '-01').lte('work_date', `${m}-${last}`);
-  if (error) return alert(error.message);
-  const rows = [];
-  emps.filter(e => e.active !== false && (!onlyId || e.id === onlyId)).forEach(e => {
-    const old = pays.find(p => p.employee_id === e.id && p.month_year === m);
-    if (old && old.status !== 'draft') return;
-    rows.push(calc(e, (logs || []).filter(l => l.employee_id === e.id), m, ov ? ov.bonus : Number(old ? old.bonus : 0), ov ? ov.other : Number(old ? old.other_deduct : 0), old));
-  });
-  if (!rows.length) return alert('គ្មានអ្វីត្រូវគណនា (ប្រហែលខែនេះបានអនុម័តរួច)');
-  const { error: e2 } = await db.from('payrolls').upsert(rows, { onConflict: 'employee_id,month_year' });
-  if (e2) return alert(e2.message);
-  await audit('payroll_run', { month: m, count: rows.length }); await loadPays();
-}
-function editRow(id) {
-  const p = pays.find(x => x.id === id); if (!p || p.status !== 'draft') return;
-  const b = prompt('ប្រាក់រង្វាន់/ឧបត្ថម្ភ ($)', p.bonus); if (b === null) return;
-  const o = prompt('កាត់កងផ្សេងៗ/កម្ចី ($)', p.other_deduct); if (o === null) return;
-  runMonth(p.employee_id, { bonus: Math.max(0, r2(+b || 0)), other: Math.max(0, r2(+o || 0)) });
-}
-function renderPay() {
-  const m = month(), rows = pays.filter(p => p.month_year === m);
-  const prev = {}; const pm = new Date(m + '-01'); pm.setMonth(pm.getMonth() - 1);
-  pays.filter(p => p.month_year === pm.toISOString().slice(0, 7)).forEach(p => prev[p.employee_id] = p);
-  const warns = [];
-  if (S.nssfEmp === 0 && S.nssfEr === 0) warns.push('អត្រា NSSF = 0');
-  if (!S.brackets.trim()) warns.push('មិនទាន់កំណត់តារាងពន្ធ');
-  $('warn').textContent = warns.length ? '⚠ ការកំណត់មិនពេញលេញ៖ ' + warns.join(', ') : '';
-  $('pay-tbl').innerHTML = tbl(['បុគ្គលិក', 'គោល', 'OT', 'រង្វាន់', 'កាត់(អវត្ត/យឺត)', 'កាត់ផ្សេង', 'NSSF', 'ពន្ធ', 'Net', 'ស្ថានភាព', 'ព្រមាន', ''], rows.map(p => {
-    const w = []; const pv = prev[p.employee_id];
-    if (p.net_salary <= 0) w.push('Net ≤ 0');
-    if (pv && pv.net_salary > 0 && Math.abs(p.net_salary - pv.net_salary) / pv.net_salary * 100 > S.warnPct) w.push('ប្តូរលើស ' + S.warnPct + '%');
-    return `<tr><td>${esc(p.employees ? p.employees.emp_code + ' - ' + p.employees.full_name : '-')}</td><td>${usd(p.base_pay)}</td><td>${usd(p.ot_pay)}</td><td>${usd(p.bonus)}</td><td>-${usd(p.deductions)}</td><td>-${usd(p.other_deduct)}</td><td>-${usd(p.nssf)}</td><td>-${usd(p.tax)}</td><td class="font-bold">${usd(p.net_salary)}</td><td>${esc(p.status)}</td><td class="text-amber-700 text-xs">${esc(w.join(', '))}</td><td class="whitespace-nowrap"><button class="btn2" onclick="payslip('${esc(p.id)}')">Payslip</button>${p.status === 'draft' ? ` <button class="btn2" onclick="editRow('${esc(p.id)}')">កែ</button>` : ''}</td></tr>`;
-  }).join(''));
-}
-async function setStatus(to) {
-  const m = month(), from = to === 'approved' ? 'draft' : 'approved', rows = pays.filter(p => p.month_year === m && p.status === from);
-  if (!rows.length) return alert('គ្មានទិន្នន័យ "' + from + '" ក្នុងខែនេះ');
-  if (to === 'approved' && rows.some(p => p.created_by === me) && !confirm('អ្នកជាអ្នកគណនាខែនេះ។ គោលការណ៍ Maker-Checker តម្រូវឱ្យអ្នកផ្សេងអនុម័ត។ បន្តដោយខ្លួនឯង (នឹងត្រូវកត់ក្នុង audit log)?')) return;
-  if (!confirm(`${to === 'locked' ? 'ចាក់សោ' : 'អនុម័ត'} ${rows.length} ជួរ សម្រាប់ខែ ${m}?`)) return;
-  const { error } = await db.from('payrolls').update({ status: to, approved_by: me }).eq('month_year', m).eq('status', from);
-  if (error) return alert(error.message);
-  await audit('payroll_' + to, { month: m, count: rows.length, self: rows.some(p => p.created_by === me) }); loadPays();
-}
-
-// ---------- Accounting: Journal ----------
-function journalLines() {
-  const rows = pays.filter(p => p.month_year === month() && p.status !== 'draft');
-  const s = k => r2(rows.reduce((a, p) => a + Number(p[k] || 0), 0));
-  const L = [['ចំណាយប្រាក់ខែ (Salary expense)', s('gross'), 0], ['ចំណាយ NSSF និយោជក', s('employer_nssf'), 0], ['បំណុលប្រាក់បៀវត្សត្រូវបង់', 0, s('net_salary')], ['បំណុល NSSF ត្រូវបង់ (បុគ្គលិក+និយោជក)', 0, r2(s('nssf') + s('employer_nssf'))], ['បំណុលពន្ធលើប្រាក់ខែត្រូវបង់', 0, s('tax')], ['ការកាត់កងផ្សេងៗ/កម្ចីបុគ្គលិក', 0, s('other_deduct')]];
-  return { rows, L, dr: r2(L.reduce((a, l) => a + l[1], 0)), cr: r2(L.reduce((a, l) => a + l[2], 0)) };
-}
-function showJournal() {
-  const j = journalLines(); $('journal').classList.remove('hidden');
-  if (!j.rows.length) { $('journal').innerHTML = 'ត្រូវអនុម័តប្រាក់បៀវត្សខែនេះជាមុន ទើបបង្កើត Journal បាន។'; return; }
-  $('journal').innerHTML = `<h3 class="font-bold mb-2">Journal ខែ ${esc(month())}</h3>` + tbl(['គណនី', 'Debit', 'Credit'], j.L.map(l => `<tr><td>${esc(l[0])}</td><td>${l[1] ? usd(l[1]) : ''}</td><td>${l[2] ? usd(l[2]) : ''}</td></tr>`).join('') + `<tr class="font-bold"><td>សរុប ${j.dr === j.cr ? '✓ ស្មើគ្នា' : '✗ មិនស្មើ!'}</td><td>${usd(j.dr)}</td><td>${usd(j.cr)}</td></tr>`) + `<button class="btn2 mt-3" onclick="exportJournal()">នាំចេញ CSV</button>`;
-}
-function exportJournal() { const j = journalLines(); csv('journal-' + month(), [['Account', 'Debit', 'Credit'], ...j.L]); }
-function exportRegister() { csv('payroll-register-' + month(), [['Code', 'Name', 'Dept', 'Base', 'OT', 'Bonus', 'Absent/Late', 'Other deduct', 'Gross', 'NSSF', 'Tax', 'Employer NSSF', 'Net', 'Status'], ...pays.filter(p => p.month_year === month()).map(p => [p.employees?.emp_code, p.employees?.full_name, p.employees?.department, p.base_pay, p.ot_pay, p.bonus, p.deductions, p.other_deduct, p.gross, p.nssf, p.tax, p.employer_nssf, p.net_salary, p.status])]); }
-function exportBank() { csv('bank-transfer-' + month(), [['Code', 'Name', 'Account', 'Net (USD)'], ...pays.filter(p => p.month_year === month() && p.status !== 'draft').map(p => [p.employees?.emp_code, p.employees?.full_name, p.employees?.bank_account || '', p.net_salary])]); }
-function csv(name, rows) {
-  const t = '\uFEFF' + rows.map(r => r.map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv;charset=utf-8' })); a.download = name + '.csv'; a.click();
-}
-
-// ---------- Payslip ----------
-function payslip(id) {
-  const p = pays.find(x => x.id === id); if (!p) return;
-  const r = (l, v, c = '') => `<tr class="border-b"><td class="py-1.5">${l}</td><td class="py-1.5 text-right ${c}">${v}</td></tr>`;
-  $('ps-area').innerHTML = `<div class="text-center border-b pb-3 mb-3"><h2 class="font-bold text-lg">សន្លឹកបើកប្រាក់បៀវត្ស (PAYSLIP)</h2><p class="text-sm">ខែ៖ ${esc(p.month_year)} | ស្ថានភាព៖ ${esc(p.status)}</p></div>
-  <p class="text-sm mb-2">${esc(p.employees?.emp_code)} - <b>${esc(p.employees?.full_name)}</b> (${esc(p.employees?.department || '-')})</p>
-  <table class="w-full text-sm border-t">${r('ប្រាក់ខែគោល', usd(p.base_pay))}${r('ម៉ោងបន្ថែម (OT)', '+' + usd(p.ot_pay), 'text-emerald-700')}${r('ប្រាក់រង្វាន់/ឧបត្ថម្ភ', '+' + usd(p.bonus), 'text-emerald-700')}${r('កាត់អវត្តមាន/មកយឺត', '-' + usd(p.deductions), 'text-red-600')}${r('ប្រាក់ខែសរុប (Gross)', usd(p.gross), 'font-semibold')}${r('NSSF បុគ្គលិក', '-' + usd(p.nssf), 'text-red-600')}${r('ពន្ធលើប្រាក់ខែ', '-' + usd(p.tax), 'text-red-600')}${r('កាត់កងផ្សេងៗ/កម្ចី', '-' + usd(p.other_deduct), 'text-red-600')}<tr class="bg-slate-100 font-bold"><td class="py-2 px-1">ប្រាក់បៀវត្សសុទ្ធ (Net)</td><td class="py-2 px-1 text-right">${usd(p.net_salary)}</td></tr></table>
-  <div class="flex justify-between text-xs text-slate-500 mt-8"><div>អ្នករៀបចំ</div><div>អ្នកទទួលប្រាក់</div></div>`;
-  $('ps-modal').classList.remove('hidden');
-}
-
-async function delRow(table, id) {
-  if (!confirm('លុបទិន្នន័យនេះ?')) return;
-  const { error } = await db.from(table).delete().eq('id', id);
-  if (error) return alert(error.message); await audit('delete_' + table, { id }); loadAll();
-}
-checkSession();
+render();
 </script>
 </body>
 </html>
