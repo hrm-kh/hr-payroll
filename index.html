@@ -595,8 +595,9 @@ grant usage, select on all sequences in schema hrp to authenticated;
 <script id="app-code">
 /* HR-Payroll Master V0.1.0 — ផែនទីកូដ: [Engine ខាងលើ] → state/IndexedDB → auth/users → helpers → ទិន្នន័យសាកល្បង → បុគ្គលិក → វេន → វត្តមាន → OT → ប្រាក់បៀវត្ស → គណនេយ្យ → របាយការណ៍ → ការកំណត់ → កំណត់ហេតុ → Flowchart → Dev/Tests */
 /* ===== [V0.1.0] សម្គាល់កំណែ — ពេលកែសម្រួលក្រោយ សូមបង្កើនលេខនេះ ហើយបន្ថែមក្នុង CHANGELOG ===== */
-const APP_VERSION='V0.1.1';
+const APP_VERSION='V0.2.0';
 const CHANGELOG=[
+ ['V0.2.0','2026-12-07','Cloud (Supabase): ចូលតាម email, ទិន្នន័យតែមួយលើគ្រប់ឧបករណ៍, ធ្វើសមកាលកម្មតាមបំណែក + ការពារការសរសេរជាន់, ប៊ូតុងផ្ញើ/ទាញទិន្នន័យ (Settings → Cloud)'],
  ['V0.1.1','2026-12-07','វត្តមាន: ជ្រើស PDF បាន (សម្អាតចំណងជើង/លេខទំព័រ/ក្បាលជួរស្ទួន); គាំទ្រទម្រង់ ចូល/ចេញ ក្នុងជួរតែមួយ (PDF/Excel/CSV); បន្ថយទំហំអក្សរ'],
  ['V0.1.0','2026-12-07','កំណែដំបូង: បុគ្គលិក (ម្តងមួយ + Excel/PDF/CSV), វត្តមាន/scan, OT, ប្រាក់បៀវត្ស, ក្រដាសប្រាក់, គណនេយ្យ, របាយការណ៍ (Excel/PDF), អ្នកប្រើ, បញ្ជីមេ, Health check, កំណត់ហេតុ, IndexedDB; អក្សរធំ/ដិត; ចុច២ដងលើបុគ្គលិកដើម្បីកែ; ប្តូរភាសា ខ្មែរ/English; ឈ្មោះខែលើវត្តមាន'],
 ];
@@ -698,7 +699,8 @@ const EN={
 '— ត្រូវជា PDF មានអក្សរ (មិនមែនរូបភាព scan) ហើយត្រូវការអ៊ីនធឺណិត ដើម្បីផ្ទុកកម្មវិធីអាន PDF។ ជួរទីមួយត្រូវជាក្បាលជួរឈរ។ ប្រព័ន្ធស្គាល់ក្បាលជួរជាអង់គ្លេស ឬខ្មែរ (ឧ. code, name_km, salary, ប្រាក់ខែ, ផ្នែក…)។ ក្នុងជួរ "gender" ប្រើ M/F ឬ ប្រុស/ស្រី។ ទាំងអស់ត្រូវ':'— PDF must contain real text (not a scanned image) and needs internet to load the PDF reader. The first row must be the column headers. Headers may be English or Khmer (e.g. code, name_km, salary, ប្រាក់ខែ, ផ្នែក…). In the "gender" column use M/F or ប្រុស/ស្រី. All rows must be',
 'បង្កើតទិន្នន័យសាកល្បង':'Create demo data','កែ Settings':'Edit settings','កែក្រដាសប្រាក់':'Edit banknotes','កែបុគ្គលិក':'Edit employee','កែសុវត្ថិភាព':'Edit security','កែអ្នកប្រើ':'Edit user','គណនា Draft':'Calculate Draft','ចាក់សោគណនី':'Account locked','ចូលបរាជ័យ':'Login failed','ដោះសោអ្នកប្រើ':'Unlock user','នាំចូលបុគ្គលិក':'Import employees','នាំចេញ Excel':'Export Excel','បង់បំណុលស្ថាប័ន':'Pay authority liability','បង្កើត Admin ដំបូង':'Create first Admin','បង្កើតអ្នកប្រើ':'Create user','បញ្ជីមេ':'Master lists','បន្ថែមបុគ្គលិក':'Add employee','បោះពុម្ពរបាយការណ៍':'Print report','ប្តូរស្ថានភាព':'Change status','លុបវត្តមាន':'Delete attendance','លុបអ្នកប្រើ':'Delete user','ស្ដារទិន្នន័យ':'Restore data','ស្ថានភាពប្រាក់បៀវត្ស':'Payroll status','ស្រង់វត្តមានពីម៉ាស៊ីនស្កេន':'Scanner attendance import','អនុម័ត OT ទាំងអស់':'Approve all OT','ពាក្យសម្ងាត់':'Password','ប្តូរពាក្យសម្ងាត់':'Change password','ទិន្នន័យ':'Data'
 ,'ចូលប្រាក់ខែ':'In payroll','＋ បន្ថែម':'＋ Add'
-,'វត្តមាន: ជ្រើស PDF បាន (សម្អាតចំណងជើង/លេខទំព័រ/ក្បាលជួរស្ទួន); គាំទ្រទម្រង់ ចូល/ចេញ ក្នុងជួរតែមួយ (PDF/Excel/CSV); បន្ថយទំហំអក្សរ':'Attendance: PDF can be selected (cleans titles/page numbers/repeated headers); supports in/out on one row (PDF/Excel/CSV); smaller text','ស្គាល់ទម្រង់ ចូល/ចេញ ក្នុងជួរតែមួយ — បានបំលែងជា scan':'Recognized in/out on one row — converted to scans:','ម៉ោងចេញ ≤ ម៉ោងចូល ត្រូវចាត់ជាថ្ងៃបន្ទាប់។':'Out time ≤ in time is treated as the next day.'
+,'វត្តមាន: ជ្រើស PDF បាន (សម្អាតចំណងជើង/លេខទំព័រ/ក្បាលជួរស្ទួន); គាំទ្រទម្រង់ ចូល/ចេញ ក្នុងជួរតែមួយ (PDF/Excel/CSV); បន្ថយទំហំអក្សរ':'Attendance: PDF can be selected (cleans titles/page numbers/repeated headers); supports in/out on one row (PDF/Excel/CSV); smaller text','ស្គាល់ទម្រង់ ចូល/ចេញ ក្នុងជួរតែមួយ — បានបំលែងជា scan':'Recognized in/out on one row — converted to scans:','ម៉ោងចេញ ≤ ម៉ោងចូល ត្រូវចាត់ជាថ្ងៃបន្ទាប់។':'Out time ≤ in time is treated as the next day.',
+'ចូល Cloud — HR · Payroll':'Cloud sign-in — HR · Payroll','បង្កើតគណនីថ្មី':'Create new account','បង្កើតគណនី':'Create account','ចូល Cloud':'Sign in to Cloud','ចាកចេញ Cloud':'Sign out of Cloud','ស្ថានភាព៖':'Status:','បានចូល':'Signed in','មិនទាន់ចូល':'Not signed in','មិនទាន់បើក':'Not enabled','ធ្វើសមកាលកម្មរួច':'Synced','កំពុងផ្ញើ…':'Sending…','ប៉ះទង្គិច':'Conflict','ធ្វើសមកាលកម្មឥឡូវ':'Sync now','សមកាលកម្ម':'Synchronization','ចូល Cloud (ប្រើទិន្នន័យដែលមានស្រាប់)':'Sign in to Cloud (use existing data)','រក្សាទុក URL/Key':'Save URL/Key','ប្រើតែក្នុងម៉ាស៊ីននេះ (offline)':'Use this device only (offline)'
 };
 
 let lang=localStorage.getItem('hrp_lang')||'km';
@@ -740,6 +742,94 @@ let S=null, me=null, viewAs='';
 let role='admin', tab='dash', month=new Date().toISOString().slice(0,7);
 let UI={attView:'grid',acctView:'journal',payView:'main',setView:'rates',empQ:'',empDept:'',empSt:'active',rep:'paydept',tmpImp:null,tmpAtt:null,cashAll:false,logQ:'',logUser:'',logFrom:'',logTo:''};
 
+/* ========== [V0.2] Cloud sync (Supabase) — local-first, chunked, optimistic version ========== */
+const CL_DEF={url:'https://vwquhzpgontvlslkgkdq.supabase.co',key:'sb_publishable_tzpg9cMGb5lAp_ZYrF9Brw_0q89-RjJ'};
+let CL=(()=>{ try{ return Object.assign({on:false,url:CL_DEF.url,key:CL_DEF.key},JSON.parse(localStorage.getItem('hrp_cloud')||'{}')); }catch(e){ return Object.assign({on:false},CL_DEF); } })();
+let CS=(()=>{ try{ return JSON.parse(localStorage.getItem('hrp_cloud_sess')||'null'); }catch(e){ return null; } })();
+let CK=(()=>{ try{ return JSON.parse(localStorage.getItem('hrp_cloud_known')||'{}'); }catch(e){ return {}; } })(); // key -> {v:version,h:hash}
+let cloudSt='off', cloudMsg='', cloudT=null, cloudBusy=false, cloudPoll=null;
+const clSaveCfg=()=>localStorage.setItem('hrp_cloud',JSON.stringify({on:CL.on,url:CL.url,key:CL.key}));
+const clSaveSess=()=>{ if(CS) localStorage.setItem('hrp_cloud_sess',JSON.stringify(CS)); else localStorage.removeItem('hrp_cloud_sess'); };
+const clSaveKnown=()=>localStorage.setItem('hrp_cloud_known',JSON.stringify(CK));
+const clBase=()=>CL.url.replace(/\/+$/,'');
+function cloudMark(){ const b=document.getElementById('saveBadge'); if(!b) return; let c=document.getElementById('cloudBadge'); if(!c){ c=document.createElement('span'); c.id='cloudBadge'; b.after(c); }
+  if(!CL.on){ c.className=''; c.textContent=''; return; }
+  const m={ok:['ok','☁ ធ្វើសមកាលកម្មរួច'],sync:['warn','☁ កំពុងផ្ញើ…'],err:['bad','☁ មិនបានភ្ជាប់'],conf:['bad','☁ ប៉ះទង្គិច — មើល Settings'],off:['warn','☁ មិនទាន់ចូល']}[cloudSt]||['warn','☁']; c.className='tag '+m[0]; c.textContent=m[1]; c.title=cloudMsg; }
+async function clAuth(path,body){ const r=await fetch(clBase()+'/auth/v1/'+path,{method:'POST',headers:{apikey:CL.key,'Content-Type':'application/json'},body:JSON.stringify(body)}); const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error_description||j.msg||j.message||('HTTP '+r.status)); return j; }
+function clSetSess(j,email){ CS={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,email:email||(j.user&&j.user.email)||''}; clSaveSess(); }
+async function clToken(){ if(!CS) throw new Error('មិនទាន់ចូល'); if(Date.now()>CS.exp-60000){ const j=await clAuth('token?grant_type=refresh_token',{refresh_token:CS.refresh}); clSetSess(j,CS.email); } return CS.access; }
+async function clRest(path,opt={}){ const t=await clToken(); const r=await fetch(clBase()+'/rest/v1/'+path,Object.assign({},opt,{headers:Object.assign({apikey:CL.key,Authorization:'Bearer '+t,'Accept-Profile':'hrp','Content-Profile':'hrp','Content-Type':'application/json'},opt.headers||{})}));
+  const txt=await r.text(); let j=null; try{ j=txt?JSON.parse(txt):null; }catch(e){} if(!r.ok){ const e=new Error((j&&(j.message||j.hint))||('HTTP '+r.status)); e.status=r.status; e.code=j&&j.code; throw e; } return j; }
+async function cloudSignIn(email,pw,create){
+  let j; if(create){ j=await clAuth('signup',{email,password:pw}); if(!j.access_token) throw new Error('បានបង្កើតគណនី — សូមបញ្ជាក់ email (ឬបិទ Confirm email ក្នុង Supabase) រួចចូលម្តងទៀត'); } else j=await clAuth('token?grant_type=password',{email,password:pw});
+  clSetSess(j,email); CL.on=true; clSaveCfg();
+  const p=await clRest('sync_profiles?select=role,active'); if(!p.length||!p[0].active){ cloudSt='off'; cloudMsg='គណនីរង់ចាំ admin អនុម័ត'; throw new Error('គណនីនេះមិនទាន់ត្រូវបានអនុម័ត (active) — សូមឲ្យ admin កែក្នុង Supabase'); }
+}
+function cloudSignOut(){ CS=null; clSaveSess(); cloudSt='off'; cloudMark(); }
+/* --- បំណែកទិន្នន័យ --- */
+const CORE_X=['attendance','periods','journal','liabs','history','audit','errlog'];
+function clChunks(){ const o={}, core={}; for(const k of Object.keys(S)) if(!CORE_X.includes(k)) core[k]=S[k]; o.core=core;
+  const m={}; for(const a of S.attendance){ (m[a.date.slice(0,7)]=m[a.date.slice(0,7)]||[]).push(a); }
+  for(const k of Object.keys(CK)) if(k.startsWith('att:')&&!m[k.slice(4)]) m[k.slice(4)]=[];
+  for(const ym of Object.keys(m)) o['att:'+ym]=m[ym];
+  o.periods=S.periods; o.ledger={journal:S.journal,liabs:S.liabs,history:S.history}; o.audit=S.audit; return o; }
+const clHash=s=>{ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return s.length+':'+h; };
+function clApply(key,val){ if(key==='core'){ for(const k of Object.keys(S)) if(!CORE_X.includes(k)) delete S[k]; Object.assign(S,val); }
+  else if(key.startsWith('att:')){ const ym=key.slice(4); S.attendance=S.attendance.filter(a=>!a.date.startsWith(ym)).concat(val); }
+  else if(key==='periods') S.periods=val; else if(key==='ledger'){ S.journal=val.journal||[]; S.liabs=val.liabs||[]; S.history=val.history||[]; } else if(key==='audit') S.audit=val; }
+async function idbOnly(){ try{ await idbSet(KEY,S); }catch(e){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(_){} } }
+/* ទាញ: យកតែបំណែកដែលប្តូរនៅ cloud ហើយមិនប្តូរក្នុងម៉ាស៊ីននេះ; បើទាំងពីរប្តូរ = ប៉ះទង្គិច */
+async function cloudPull(opt={}){ const rows=await clRest('sync_kv?select=key,value,version'); if(!rows.length) return {empty:true,applied:0,conflicts:[]};
+  let fresh=false; if(!S){ S=ensureShape(emptyData()); fresh=true; }
+  const local=fresh?{}:clChunks(); let applied=0; const conflicts=[];
+  for(const r of rows){ const kn=CK[r.key]; if(kn&&kn.v===r.version&&!opt.force) continue;
+    if(r.key==='audit'&&!opt.force){ const seen=new Set(); const m=(S.audit||[]).concat(r.value||[]).filter(x=>{ const k=x.at+'|'+x.user+'|'+x.action; if(seen.has(k)) return false; seen.add(k); return true; }).sort((a,b)=>a.at<b.at?1:-1).slice(0,5000); S.audit=m; CK.audit={v:r.version,h:''}; applied++; continue; }
+    const lh=local[r.key]!==undefined?clHash(JSON.stringify(local[r.key])):null;
+    const dirty=lh!==null&&(kn?lh!==kn.h:true);
+    if(dirty&&!opt.force){ conflicts.push(r.key); continue; }
+    clApply(r.key,r.value); const nv=clChunks()[r.key]; CK[r.key]={v:r.version,h:clHash(JSON.stringify(nv===undefined?r.value:nv))}; applied++; }
+  S=ensureShape(S); clSaveKnown(); if(applied){ await idbOnly(); } return {applied,conflicts}; }
+/* ផ្ញើ: តែបំណែកដែលប្តូរ; version check (optimistic) */
+async function cloudPush(opt={}){ const ch=clChunks(); let n=0; const conflicts=[];
+  for(const [key,val] of Object.entries(ch)){ const js=JSON.stringify(val), h=clHash(js), kn=CK[key]; if(kn&&kn.h===h&&!opt.all) continue;
+    try{ if(kn){ const res=await clRest(`sync_kv?key=eq.${encodeURIComponent(key)}&version=eq.${kn.v}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({value:val,version:kn.v+1})});
+        if(!res.length){ conflicts.push(key); continue; } CK[key]={v:kn.v+1,h}; }
+      else { await clRest('sync_kv',{method:'POST',body:JSON.stringify({key,value:val,version:1})}); CK[key]={v:1,h}; }
+      n++; }catch(e){ if(e.status===409||e.code==='23505'){ conflicts.push(key); } else throw e; } }
+  clSaveKnown(); return {pushed:n,conflicts}; }
+async function cloudSync(){ if(!CL.on||!CS||!S||cloudBusy) return; cloudBusy=true; cloudSt='sync'; cloudMark();
+  try{ const a=await cloudPull(); const b=await cloudPush(); const cf=[...new Set([...(a.conflicts||[]),...b.conflicts])];
+    if(cf.length){ cloudSt='conf'; cloudMsg='ប៉ះទង្គិច: '+cf.join(', ')+' — ឧបករណ៍ផ្សេងបានកែដែរ។ ចូល Settings → Cloud ជ្រើស "ទាញពី cloud" ឬ "ផ្ញើជំនួស"'; }
+    else { cloudSt='ok'; cloudMsg='ធ្វើសមកាលកម្មចុងក្រោយ '+new Date().toLocaleTimeString(); if(a.applied){ if(me) me=S.users.find(x=>x.id===me.id&&x.active)||null; render(); } } }
+  catch(e){ cloudSt='err'; cloudMsg=String(e.message||e); if(e.status===401||/JWT|refresh/i.test(cloudMsg)){ cloudSt='off'; CS=null; clSaveSess(); } }
+  cloudBusy=false; cloudMark(); }
+function cloudSchedule(){ if(!CL.on||!CS) return; clearTimeout(cloudT); cloudT=setTimeout(cloudSync,3000); }
+function cloudStart(){ clearInterval(cloudPoll); if(CL.on&&CS){ cloudPoll=setInterval(()=>{ if(!document.hidden) cloudSync(); },60000); } cloudMark(); }
+/* --- UI --- */
+function renderCloudLogin(msg){ document.getElementById('app').innerHTML=`<div class="card" style="max-width:420px;margin:50px auto"><h2>☁ ចូល Cloud — HR · Payroll</h2><p style="font-size:12px;color:var(--mute)">ចូលដោយ email ដើម្បីប្រើទិន្នន័យតែមួយលើគ្រប់ឧបករណ៍។</p><div class="f" style="grid-template-columns:1fr">
+  <label>Email<input id="cl_e" type="email" autocomplete="username" value="${esc(CS?.email||'')}"></label>
+  <label>ពាក្យសម្ងាត់<input id="cl_p" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')cloudLoginGo(false)"></label></div>
+  <p id="cl_err" style="color:var(--bad);min-height:20px">${esc(msg||'')}</p><button class="b" onclick="cloudLoginGo(false)">ចូល</button> <button class="b g" onclick="cloudLoginGo(true)">បង្កើតគណនីថ្មី</button>
+  <p style="font-size:12px;color:var(--mute);margin-top:12px">អ្នកចុះឈ្មោះដំបូងគេ = admin។ អ្នកបន្ទាប់ត្រូវ admin អនុម័ត។ ${S&&S.users.length?'<a href="#" onclick="cloudSkip();return false">ប្រើតែក្នុងម៉ាស៊ីននេះ (offline)</a>':''}</p></div>`; }
+function cloudSkip(){ cloudSkipped=true; render(); }
+let cloudSkipped=false;
+async function cloudLoginGo(create){ const e=document.getElementById('cl_e').value.trim(), p=document.getElementById('cl_p').value, er=document.getElementById('cl_err');
+  if(!e||p.length<6){ er.textContent='សូមបញ្ចូល email និងពាក្យសម្ងាត់ (≥ 6 តួ)'; return; } er.style.color='var(--mute)'; er.textContent='កំពុងចូល…';
+  try{ if(!CL.url) CL.url=CL_DEF.url; if(!CL.key) CL.key=CL_DEF.key; await cloudSignIn(e,p,create); const r=await cloudPull(); if(r.conflicts&&r.conflicts.length){ if(confirm('Cloud មានទិន្នន័យរួចហើយ។ ជំនួសទិន្នន័យក្នុងម៉ាស៊ីននេះដោយទិន្នន័យ Cloud? (បោះបង់ = រក្សាទិន្នន័យម៉ាស៊ីននេះ ហើយដោះស្រាយក្នុង Settings → Cloud)')) await cloudPull({force:true}); } if(r.empty&&S&&S.users.length){ /* cloud ទទេ ហើយមានទិន្នន័យក្នុងម៉ាស៊ីននេះ → ផ្ទេរ */ if(confirm('Cloud ទទេ។ ផ្ទេរទិន្នន័យពីម៉ាស៊ីននេះទៅ Cloud ឥឡូវ?')){ await cloudPush({all:true}); } } else if(r.empty){ /* ទទេទាំងពីរ */ }
+    cloudSt='ok'; cloudStart(); cloudSync(); render(); }
+  catch(x){ er.style.color='var(--bad)'; er.textContent=String(x.message||x); } }
+function setCloud(){ const st={ok:'✓ ធ្វើសមកាលកម្មរួច',sync:'កំពុងផ្ញើ…',err:'មានបញ្ហា',conf:'ប៉ះទង្គិច',off:'មិនទាន់ចូល'}[cloudSt]||cloudSt; const keys=Object.keys(CK);
+  return `<div class="card"><h2>☁ Cloud (Supabase)</h2>
+  <p>ស្ថានភាព៖ <b>${CL.on?(CS?('បានចូល — '+esc(CS.email)):'បើក ប៉ុន្តែមិនទាន់ចូល'):'មិនទាន់បើក'}</b> • ${st}</p><p style="font-size:12px;color:var(--mute)">${esc(cloudMsg)}</p>
+  <div class="f"><label>Project URL<input id="cl_url" value="${esc(CL.url)}"></label><label>Publishable (anon) key — កុំដាក់ secret/service_role<input id="cl_key" value="${esc(CL.key)}"></label></div>
+  <p><button class="b g" onclick="cloudSaveCfg()">រក្សាទុក URL/Key</button> ${CS?'<button class="b g" onclick="cloudSignOut();render()">ចាកចេញ Cloud</button>':'<button class="b" onclick="CL.on=true;clSaveCfg();cloudSkipped=false;me=null;renderCloudLogin()">ចូល Cloud</button>'}</p></div>
+  ${CS?`<div class="card"><h2>សមកាលកម្ម</h2><p>បំណែកដែលស្គាល់៖ ${keys.length} (${keys.slice(0,8).join(', ')}${keys.length>8?'…':''})</p>
+  <p><button class="b" onclick="cloudSync().then(render)">🔄 ធ្វើសមកាលកម្មឥឡូវ</button> <button class="b g" onclick="cloudMigrate()">⬆ ផ្ញើទិន្នន័យម៉ាស៊ីននេះទៅ Cloud (ជំនួស)</button> <button class="b g" onclick="cloudForcePull()">⬇ ទាញពី Cloud (ជំនួសម៉ាស៊ីននេះ)</button></p>
+  <p style="font-size:12px;color:var(--mute)">ស្វ័យប្រវត្តិ៖ រក្សាទុកក្នុង browser ជាមុន រួចផ្ញើបំណែកដែលប្តូរក្រោយ ៣ វិនាទី និងពិនិត្យរាល់ ១ នាទី។ ពេលឧបករណ៍ពីរកែបំណែកតែមួយ ប្រព័ន្ធឈប់ ហើយសួរអ្នក — មិនសរសេរជាន់ស្ងាត់ៗទេ។ បម្រុងទុក JSON ជាប្រចាំដដែល។</p></div>`:''}`; }
+function cloudSaveCfg(){ CL.url=val('cl_url').trim().replace(/\/+$/,''); CL.key=val('cl_key').trim(); if(/service_role|sb_secret/i.test(CL.key)||/^eyJ/.test(CL.key)&&atob(CL.key.split('.')[1]||'').includes('service_role')){ CL.key=CL_DEF.key; alert('នេះជា secret key — មិនអនុញ្ញាតទេ។ ប្រើតែ publishable/anon key'); } clSaveCfg(); alert('បានរក្សាទុក'); render(); }
+async function cloudMigrate(){ if(!confirm('ផ្ញើទិន្នន័យម៉ាស៊ីននេះទៅ Cloud ជំនួសទិន្នន័យ Cloud ទាំងអស់?')) return; try{ await cloudPull({force:false}).catch(()=>{}); for(const k of Object.keys(CK)){} const rows=await clRest('sync_kv?select=key,version'); rows.forEach(r=>{ CK[r.key]=Object.assign({h:''},CK[r.key],{v:r.version}); }); const r=await cloudPush({all:true}); cloudSt=r.conflicts.length?'conf':'ok'; alert('បានផ្ញើ '+r.pushed+' បំណែក'+(r.conflicts.length?' • ប៉ះទង្គិច: '+r.conflicts.join(','):'')); }catch(e){ alert('បរាជ័យ: '+(e.message||e)); } cloudMark(); render(); }
+async function cloudForcePull(){ if(!confirm('ទាញពី Cloud ជំនួសទិន្នន័យម៉ាស៊ីននេះ? (ការកែមិនទាន់ផ្ញើនឹងបាត់)')) return; try{ const r=await cloudPull({force:true}); alert(r.empty?'Cloud ទទេ':'បានទាញ '+r.applied+' បំណែក'); cloudSt='ok'; }catch(e){ alert('បរាជ័យ: '+(e.message||e)); } cloudMark(); render(); }
+
 /* ---------- ការរក្សាទុក: IndexedDB (ធំជាង localStorage ~5MB ដែលនឹងពេញក្នុង ២–៣ ខែ) ---------- */
 const DBN='hrpay_db', STORE='kv';
 const idb=()=>new Promise((res,rej)=>{ const r=indexedDB.open(DBN,1); r.onupgradeneeded=()=>r.result.createObjectStore(STORE); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
@@ -751,7 +841,7 @@ const save=()=>{ saveState='saving'; badge(); clearTimeout(saveT); saveT=setTime
 async function flush(){ saveT=null; if(!S) return;
   try{ await idbSet(KEY,S); saveState='saved'; lastSaved=Date.now(); }
   catch(e){ try{ localStorage.setItem(KEY,JSON.stringify(S)); saveState='saved-ls'; }catch(_){ saveState='error'; } }
-  badge(); }
+  badge(); if(typeof cloudSchedule==='function') cloudSchedule(); }
 addEventListener('visibilitychange',()=>{ if(document.hidden&&saveT){ clearTimeout(saveT); flush(); } });
 addEventListener('beforeunload',()=>{ if(saveT){ clearTimeout(saveT); flush(); } });
 addEventListener('error',e=>{ if(S){ (S.errlog=S.errlog||[]).unshift({at:new Date().toISOString(),msg:String(e.message||e).slice(0,300)}); S.errlog=S.errlog.slice(0,100); } });
@@ -846,6 +936,7 @@ const short=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(0)+'K':Strin
 /* ========== Shell ========== */
 function verLang(){ const v=document.getElementById('verBtn'), l=document.getElementById('langBtn'); if(v) v.textContent=APP_VERSION; if(l) l.textContent=lang==='en'?'🌐 EN → ខ្មែរ':'🌐 ខ្មែរ → EN'; }
 function render(){
+  if(CL.on&&!CS&&!cloudSkipped){ document.getElementById('side').innerHTML=''; document.getElementById('userBox').innerHTML=''; renderCloudLogin(); return; }
   const _side=document.getElementById('side'), _ub=document.getElementById('userBox');
   if(!S||!S.users.length||!me){ verLang(); _side.innerHTML=''; _ub.innerHTML=''; document.getElementById('title').textContent='HR · Payroll'; if(!S) renderWelcome(); else if(!S.users.length) renderSetup(); else renderLogin(); return; }
   role=viewAs||me.role; userBox(); badge(); verLang();
@@ -898,7 +989,7 @@ function doSetup(){
 function renderWelcome(){
   document.getElementById('app').innerHTML=`<div class="card" style="max-width:640px;margin:40px auto;text-align:center"><h2 style="justify-content:center;font-size:20px">🏭 ស្វាគមន៍</h2><p>ជ្រើសរើសរបៀបចាប់ផ្តើម៖</p>
   <p><button class="b" onclick="startDemo()">ចាប់ផ្តើមជាមួយទិន្នន័យសាកល្បង (បុគ្គលិក ១៤ នាក់ + ៣ ខែ)</button></p><p><button class="b g" onclick="startEmpty()">ចាប់ផ្តើមទទេ (ប្រើពិត)</button></p>
-  <p style="font-size:12px;color:var(--mute)">ទិន្នន័យរក្សាក្នុង browser នេះ (IndexedDB)។ សូមបម្រុងទុកជាប្រចាំ។</p></div>`;
+  <p><button class="b g" onclick="CL.on=true;clSaveCfg();cloudSkipped=false;render()">☁ ចូល Cloud (ប្រើទិន្នន័យដែលមានស្រាប់)</button></p><p style="font-size:12px;color:var(--mute)">ទិន្នន័យរក្សាក្នុង browser នេះ (IndexedDB)។ សូមបម្រុងទុកជាប្រចាំ។</p></div>`;
 }
 function renderSetup(){
   document.getElementById('app').innerHTML=`<div class="card" style="max-width:460px;margin:40px auto"><h2>បង្កើតគណនី Admin ដំបូង</h2><div class="f" style="grid-template-columns:1fr">
@@ -1457,8 +1548,8 @@ function printWin(title,html,landscape){ const w=window.open('','_blank'); if(!w
 
 /* ========== ការកំណត់ (Tabs) ========== */
 function vSet(){
-  const tabs=[['rates','អត្រា & រូបមន្ត'],['users','អ្នកប្រើ & សុវត្ថិភាព'],['lists','បញ្ជីមេ'],['cash','ក្រដាសប្រាក់ & រូបិយប័ណ្ណ'],['health','សុខភាពប្រព័ន្ធ'],['data','ទិន្នន័យ & បម្រុងទុក']];
-  const body={rates:setRates,users:setUsers,lists:setLists,cash:setCash,health:setHealth,data:setData}[UI.setView]();
+  const tabs=[['rates','អត្រា & រូបមន្ត'],['users','អ្នកប្រើ & សុវត្ថិភាព'],['lists','បញ្ជីមេ'],['cash','ក្រដាសប្រាក់ & រូបិយប័ណ្ណ'],['health','សុខភាពប្រព័ន្ធ'],['cloud','☁ Cloud'],['data','ទិន្នន័យ & បម្រុងទុក']];
+  const body={rates:setRates,users:setUsers,lists:setLists,cash:setCash,health:setHealth,cloud:setCloud,data:setData}[UI.setView]();
   return `<div class="tabs">${tabs.map(([k,l])=>`<button class="${UI.setView===k?'on':''}" onclick="UI.setView='${k}';render()">${l}</button>`).join('')}</div>${body}`;
 }
 function setRates(){ const h=setRatesOld(); const i=h.indexOf('<div class="card"><h2>ទិន្នន័យ</h2>'); return i>0?h.slice(0,i):h; }
@@ -1654,7 +1745,7 @@ function runTests(){
   document.getElementById('testOut').innerHTML=`<p><b>${pass}/${cases.length} ជាប់</b></p><table>${out}</table>`;
   return {pass,total:cases.length};
 }
-(async()=>{ try{ let d=await idbGet(KEY); if(!d){ try{ d=JSON.parse(localStorage.getItem(KEY)); }catch(e){} } if(d){ S=ensureShape(d); me=sessionUser(); if(me) role=me.role; } }catch(e){ console.error(e); } document.getElementById('monthSel').value=month; render(); trNode(document.body); })();
+(async()=>{ try{ let d=await idbGet(KEY); if(!d){ try{ d=JSON.parse(localStorage.getItem(KEY)); }catch(e){} } if(d){ S=ensureShape(d); me=sessionUser(); if(me) role=me.role; } }catch(e){ console.error(e); } document.getElementById('monthSel').value=month; render(); trNode(document.body); if(CL.on&&CS){ cloudStart(); cloudSync(); } })();
 </script>
 </body>
 </html>
