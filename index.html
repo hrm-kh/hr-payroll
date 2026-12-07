@@ -86,6 +86,26 @@ svg text{font-family:'Noto Sans Khmer',system-ui,sans-serif}
  .cols{grid-template-columns:1fr}
 }
 @media print{aside,.top,.noprint{display:none!important}main{padding:0}.card{box-shadow:none;border:0}}
+
+/* [V0.1.0] អក្សរធំ និងដិតជាងមុន */
+body{font-size:16px;font-weight:500}
+.grp{font-size:14px;font-weight:700;color:#c9d6f2;letter-spacing:0;padding-top:16px}
+aside button{font-size:16px;font-weight:600}
+.brand{font-size:17px}.brand small{font-size:12.5px;font-weight:500;color:#aab9de}
+.sidefoot{font-size:12.5px;font-weight:500}
+th{font-size:14px;font-weight:700;color:#475569}
+td{font-weight:500}
+.card h2{font-size:19px;font-weight:700}
+.top h1{font-size:22px;font-weight:700}
+.row label,.f label,.top label{font-size:14px;font-weight:600}
+.tag{font-size:13px;font-weight:600}
+button.b{font-size:15px;font-weight:600}button.b.sm{font-size:13.5px}
+.kpi span{font-size:14px;font-weight:600}.kpi b{font-size:27px;font-weight:700}
+.note{font-size:14px;font-weight:500}
+input,select,textarea{font-size:15px;font-weight:500}
+.grid{font-size:14px;font-weight:600}.grid th{font-size:13px}
+tr[ondblclick]{cursor:pointer;user-select:none}tr[ondblclick]:hover td{background:#eef4ff}
+#langBtn{font-weight:700}
 </style>
 </head>
 <body>
@@ -95,6 +115,7 @@ svg text{font-family:'Noto Sans Khmer',system-ui,sans-serif}
     <div class="top">
       <button class="b g" id="menuBtn" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
       <h1 id="title"></h1>
+      <button class="b g sm" id="verBtn" onclick="showVersion()" title="Version / ប្រវត្តិកំណែ"></button><button class="b g sm" id="langBtn" onclick="toggleLang()" title="ភាសា / Language"></button>
       <label>ខែ <input type="month" id="monthSel" onchange="month=this.value;render()"></label>
       <span id="saveBadge" class="tag"></span><div id="userBox" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"></div>
     </div>
@@ -571,7 +592,128 @@ grant usage, select on all sequences in schema hrp to authenticated;
 
 <!-- ======================= APP ======================= -->
 <script id="app-code">
+/* HR-Payroll Master V0.1.0 — ផែនទីកូដ: [Engine ខាងលើ] → state/IndexedDB → auth/users → helpers → ទិន្នន័យសាកល្បង → បុគ្គលិក → វេន → វត្តមាន → OT → ប្រាក់បៀវត្ស → គណនេយ្យ → របាយការណ៍ → ការកំណត់ → កំណត់ហេតុ → Flowchart → Dev/Tests */
+/* ===== [V0.1.0] សម្គាល់កំណែ — ពេលកែសម្រួលក្រោយ សូមបង្កើនលេខនេះ ហើយបន្ថែមក្នុង CHANGELOG ===== */
+const APP_VERSION='V0.1.0';
+const CHANGELOG=[
+ ['V0.1.0','2026-12-07','កំណែដំបូង: បុគ្គលិក (ម្តងមួយ + Excel/PDF/CSV), វត្តមាន/scan, OT, ប្រាក់បៀវត្ស, ក្រដាសប្រាក់, គណនេយ្យ, របាយការណ៍ (Excel/PDF), អ្នកប្រើ, បញ្ជីមេ, Health check, កំណត់ហេតុ, IndexedDB; អក្សរធំ/ដិត; ចុច២ដងលើបុគ្គលិកដើម្បីកែ; ប្តូរភាសា ខ្មែរ/English; ឈ្មោះខែលើវត្តមាន'],
+];
 const KEY = 'hrpay_master_v2';
+/* ===== [V0.1.0] វចនានុក្រមបកប្រែ ខ្មែរ → English ===== ពាក្យដែលមិនមានក្នុងនេះនៅតែជាខ្មែរ។ បន្ថែមបន្ទាត់ថ្មីបានគ្រប់ពេល: 'ខ្មែរ':'English', */
+const EN={
+// ទូទៅ / ម៉ឺនុយ
+'ទូទៅ':'General','ធនធានមនុស្ស':'Human Resources','ហិរញ្ញវត្ថុ':'Finance','ប្រព័ន្ធ':'System',
+'ទិដ្ឋភាពទូទៅ':'Overview','ដំណើរការ (Flowchart)':'Process (Flowchart)','បុគ្គលិក':'Employees','វេនការងារ':'Work Shifts','វត្តមាន':'Attendance','បន្ថែមម៉ោង (OT)':'Overtime (OT)',
+'ប្រាក់បៀវត្ស':'Payroll','គណនេយ្យ':'Accounting','របាយការណ៍':'Reports','ការកំណត់':'Settings','កំណត់ហេតុ':'Audit Log','ប្រព័ន្ធ/SQL':'System / SQL','ប្រព័ន្ធ / SQL':'System / SQL',
+'ខែ':'Month','ចាកចេញ':'Logout','មើលជា':'View as','ប្តូរពាក្យសម្ងាត់':'Change password','ភាសា / Language':'Language','Version / ប្រវត្តិកំណែ':'Version / Changelog',
+'✓ រក្សាទុករួច':'✓ Saved','… កំពុងរក្សាទុក':'… Saving','⚠ រក្សាទុកមិនបាន':'⚠ Save failed','✓ (បម្រុងទុក localStorage)':'✓ (localStorage backup)',
+'ទិន្នន័យរក្សាក្នុង browser នេះ':'Data is stored in this browser','⚠️ ទិន្នន័យសាកល្បង':'⚠️ Demo data',
+// ខែ
+'មករា':'January','កុម្ភៈ':'February','មីនា':'March','មេសា':'April','ឧសភា':'May','មិថុនា':'June','កក្កដា':'July','សីហា':'August','កញ្ញា':'September','តុលា':'October','វិច្ឆិកា':'November','ធ្នូ':'December',
+// ចូល / ស្វាគមន៍
+'🏭 ស្វាគមន៍':'🏭 Welcome','ជ្រើសរើសរបៀបចាប់ផ្តើម៖':'Choose how to start:','ចាប់ផ្តើមជាមួយទិន្នន័យសាកល្បង (បុគ្គលិក ១៤ នាក់ + ៣ ខែ)':'Start with demo data (14 employees + 3 months)','ចាប់ផ្តើមទទេ (ប្រើពិត)':'Start empty (real use)',
+'ទិន្នន័យរក្សាក្នុង browser នេះ (IndexedDB)។ សូមបម្រុងទុកជាប្រចាំ។':'Data is stored in this browser (IndexedDB). Please back up regularly.',
+'ចូល':'Login','ពាក្យសម្ងាត់':'Password','ឈ្មោះពេញ':'Full name','ចូលប្រព័ន្ធ':'Login','បង្កើតគណនី Admin ដំបូង':'Create first Admin account','បង្កើត និងចូល':'Create and login',
+'ទិន្នន័យសាកល្បង៖':'Demo data:','admin / hr / supervisor / accountant — ពាក្យសម្ងាត់':'admin / hr / supervisor / accountant — password',
+// ទិដ្ឋភាពទូទៅ
+'បុគ្គលិកកំពុងធ្វើការ':'Active employees','សរុប':'Total','នាក់':'staff','មកធ្វើការថ្ងៃនេះ':'Present today','OT ខែនេះ':'OT this month','ម៉ោង':'hours','រង់ចាំអនុម័ត':'pending approval','ប្រាក់សុទ្ធ':'Net pay','មិនទាន់គណនា':'not calculated',
+'ចំណាយកម្លាំងពលកម្មសរុប':'Total labor cost','រួមទាំង NSSF និយោជក':'incl. employer NSSF','ត្រូវបង់ស្ថាប័ន (មិនទាន់បង់)':'Due to authorities (unpaid)','ការជូនដំណឹង':'Alerts','គ្មាន':'None',
+'ចំណាយកម្លាំងពលកម្មតាមផ្នែក':'Labor cost by department','និន្នាការប្រាក់សុទ្ធ ៦ ខែ':'Net pay trend (6 months)','សកម្មភាពថ្មីៗ':'Recent activity','ទៅ →':'Go →',
+'មាន OT':'There are OT','កំណត់ត្រារង់ចាំអនុម័ត':'records pending approval','កំណត់ត្រា':'records','ហួសកំណត់':'overdue','មិនទាន់គណនាប្រាក់បៀវត្ស':'payroll not yet calculated','មិនទាន់គណនា':'not calculated',
+// បុគ្គលិក
+'បញ្ជីបុគ្គលិក':'Employee List','⬇ Excel':'⬇ Excel','នាំចេញ CSV':'Export CSV','📥 នាំចូល Excel/PDF/CSV':'📥 Import Excel/PDF/CSV','＋ បន្ថែមបុគ្គលិក':'＋ Add employee','ស្វែងរក':'Search','កូដ ឬឈ្មោះ':'Code or name','ផ្នែក':'Department','ស្ថានភាព':'Status','ទាំងអស់':'All',
+'ធ្វើការ':'Active','បិទ':'Inactive','បើក':'Enable','កូដ':'Code','ឈ្មោះ':'Name','ភេទ':'Gender','ផ្នែក / តួនាទី':'Dept / Position','វេន':'Shift','កិច្ចសន្យា':'Contract','ថ្ងៃចូល':'Hire date','ប្រាក់ខែ':'Salary','កែ':'Edit',
+'ស្រី':'Female','ប្រុស':'Male','ចុច ២ដង ដើម្បីមើល/កែ':'Double-click to view/edit','មិនទាន់មានបុគ្គលិក':'No employees yet',
+'ដេរ':'Sewing','វេចខ្ចប់':'Packing','ឃ្លាំង':'Warehouse','រដ្ឋបាល':'Administration','ជាងដេរ':'Sewing worker','ជាងកាត់':'Cutting worker','កម្មករ':'Worker','កម្មករវេចខ្ចប់':'Packing worker','កម្មករឃ្លាំង':'Warehouse worker','អ្នកត្រួតពិនិត្យ':'Inspector','ប្រធានក្រុម':'Team leader','ប្រធានផ្នែក':'Department head','អ្នកគ្រប់គ្រងឃ្លាំង':'Warehouse manager','បេឡា':'Cashier','ប្រធាន HR':'HR manager',
+'បន្ថែមបុគ្គលិក (ម្នាក់ម្តង)':'Add employee (one by one)','កែព័ត៌មានបុគ្គលិក':'Edit employee','លេខកូដ *':'Code *','ឈ្មោះខ្មែរ *':'Khmer name *','ឈ្មោះឡាតាំង':'Latin name','ថ្ងៃកំណើត':'Date of birth','លេខអត្តសញ្ញាណប័ណ្ណ':'National ID','លេខ NSSF':'NSSF no.','ទូរស័ព្ទ':'Phone','អាសយដ្ឋាន':'Address',
+'តួនាទី':'Position','ប្រភេទកិច្ចសន្យា':'Contract type','ថ្ងៃចូលធ្វើការ':'Hire date','ថ្ងៃឈប់/ផុតកិច្ចសន្យា':'End / contract expiry date','ប្រាក់ខែគោល (៛) *':'Base salary (៛) *','ឬបញ្ចូលជា USD (បម្លែង @4100)':'or enter in USD (convert @4100)','អ្នកពឹងផ្អែក':'Dependents','វិធីបើកប្រាក់':'Pay method','រូបិយប័ណ្ណបើក':'Pay currency','ធនាគារ':'Bank','លេខគណនី':'Account no.',
+'ធនាគារ/Wing':'Bank/Wing','តាមការកំណត់ទូទៅ':'Per general settings','ដុល្លារ + រៀល':'USD + KHR','រៀលតែប៉ុណ្ណោះ':'KHR only','សាច់ប្រាក់':'Cash','ប្រាក់ឧបត្ថម្ភ (មួយបន្ទាត់មួយ: ឈ្មោះ,ចំនួន,ជាប់ពន្ធ 1/0) — បន្ថែមពីប្រភេទ៖':'Allowances (one per line: name,amount,taxable 1/0) — add from type:','ជ្រើស…':'Select…',
+'រក្សាទុក':'Save','រក្សាទុក + បន្ថែមបន្ត':'Save + add next','បោះបង់':'Cancel','លុប':'Delete','📥 នាំចូលបុគ្គលិកជាដុំ (Excel / PDF / CSV)':'📥 Bulk import employees (Excel / PDF / CSV)','ទាញយកគំរូ Excel':'Download Excel template','គំរូ CSV':'CSV template','ឬបិទភ្ជាប់តារាងពី Excel/PDF នៅទីនេះ (ចម្លងក្រឡា → បិទភ្ជាប់)':'or paste a table from Excel/PDF here (copy cells → paste)','ពិនិត្យ (Preview)':'Preview','ពិនិត្យ + អនុម័ត':'Check + Approve',
+'ត្រឹមត្រូវ':'Valid','បន្ទាត់':'Line','លទ្ធផល':'Result','មានបញ្ហា':'Has errors','ក្បាលជួរដែលស្គាល់៖':'Recognized headers:','ពិនិត្យ':'Check','នាំចូល':'Import',
+// វេន
+'វេនការងារ':'Work Shifts','＋ បន្ថែមវេន':'＋ Add shift','បន្ថែមវេន':'Add shift','ព្រឹក':'Morning','ល្ងាច':'Evening','យប់':'Night','សម្រាក':'Break','សម្រាក(នាទី)':'Break (min)','ប្រភេទវេន':'Shift type','វេនយប់':'Night shift','វេនលំនាំដើម':'Default shift',
+'វេនដែលម៉ោងចេញ ≤ ម៉ោងចូល (ឧ. 22:00→07:00) ត្រូវចាត់ជាថ្ងៃបន្ទាប់ ហើយរាប់ជាថ្ងៃធ្វើការនៃថ្ងៃចាប់ផ្តើមវេន។':'A shift whose end time ≤ start time (e.g. 22:00→07:00) ends the next day and counts as a working day of the day the shift started.',
+// វត្តមាន
+'ក្រឡាចត្រង្គប្រចាំខែ':'Monthly grid','បញ្ជីវត្តមាន':'Attendance list','📥 ស្រង់ពីម៉ាស៊ីនស្កេន':'📥 Import from scanner','វត្តមានប្រចាំខែ':'Monthly attendance','＋ កត់វត្តមាន':'＋ Record attendance','កត់វត្តមាន':'Record attendance','កត់/ស្រង់វត្តមាន':'Record/import attendance','Scan / កត់វត្តមាន':'Scan / record attendance',
+'✓ វត្តមាន · ✗ អវត្តមាន · ច ច្បាប់មានប្រាក់ · គ ច្បាប់គ្មានប្រាក់ · OT/? = OT អនុម័ត/រង់ចាំ · ចុចក្រឡាដើម្បីកែ':'✓ Present · ✗ Absent · ច Paid leave · គ Unpaid leave · OT/? = OT approved/pending · click a cell to edit',
+'អវត្តមាន':'Absent','យឺត':'Late','OT ម៉ោង':'OT hours','ថ្ងៃ':'Date','ចូល–ចេញ':'In–Out','ចូល':'In','ចេញ':'Out','ច្បាប់មានប្រាក់':'Paid leave','ច្បាប់គ្មានប្រាក់':'Unpaid leave','ច្បាប់':'Leave','មកធ្វើការ':'Present','ថ្ងៃចាប់ផ្តើមវេន':'Shift start date','OT':'OT','ម៉ោង OT':'OT hours',
+'📥 ស្រង់វត្តមានពីម៉ាស៊ីនស្កេន (CSV / Excel)':'📥 Import attendance from scanner (CSV / Excel)','ក្នុងកម្មវិធីម៉ាស៊ីនស្កេន Export ជា CSV (ឬ Excel → Save As CSV UTF-8)។ ប្រព័ន្ធនឹងបញ្ចូល scan ជាច្រើនដងជាវគ្គ':'In the scanner software export to CSV (or Excel → Save As CSV UTF-8). The system groups multiple scans into sessions',
+'ដោយស្វ័យប្រវត្តិ៖ ដកការ scan ស្ទួនក្នុង ៥ នាទី និងគាំទ្រវេនយប់ដែលឆ្លងអធ្រាត្រ (រាប់ជាថ្ងៃចាប់ផ្តើមវេន)។ ម៉ោង OT ត្រូវអនុម័តជាមុនទើបចូលប្រាក់ខែ។':'automatically: removes duplicate scans within 5 minutes and supports night shifts crossing midnight (counted on the shift start date). OT hours must be approved before entering payroll.',
+'ដាក់ឧទាហរណ៍':'Load sample','១. អានឯកសារ':'1. Read file','២. វិភាគ':'2. Analyze','៣. នាំចូល':'3. Import','ជួរកូដបុគ្គលិក':'Employee code column','ជួរថ្ងៃ+ម៉ោង (ឬថ្ងៃ)':'Date+time column (or date)','ជួរម៉ោងដាច់ដោយឡែក (បើមាន)':'Separate time column (if any)','— គ្មាន —':'— none —',
+'វគ្គសរុប':'Total sessions','នាំចូលបាន':'Importable','ខ្វះ scan':'Missing scan','បន្ទាត់អានមិនបាន':'Unreadable lines','ថ្ងៃចាប់ផ្តើម':'Start date','មិនស្គាល់កូដបុគ្គលិក':'Unknown employee code','មានកត់រួចហើយ (រំលង)':'Already recorded (skipped)',
+'នាំចូលវគ្គដែលខ្វះ scan ដែរ (កត់ជា ⚠ ត្រូវពិនិត្យ — រារាំងការអនុម័តប្រាក់ខែ រហូតដល់កែ)':'Also import sessions with a missing scan (marked ⚠ review — blocks payroll approval until fixed)',
+// OT
+'បន្ថែមម៉ោង (OT)':'Overtime (OT)','⏱️ បន្ថែមម៉ោង (OT)':'⏱️ Overtime (OT)','អនុម័តទាំងអស់':'Approve all','ប្រភេទ':'Type','ទឹកប្រាក់ OT':'OT amount','អនុម័ត':'Approved','រង់ចាំ':'Pending','អនុម័តរួច':'Approved','ដកចេញ':'Revoke','អនុម័ត OT':'Approve OT','ធម្មតា':'Normal','ថ្ងៃអាទិត្យ':'Sunday','ថ្ងៃបុណ្យ':'Holiday','ការងារយប់':'Night work','រាប់តែ OT ដែលបានអនុម័ត':'Only approved OT is counted','មិនអនុម័ត → មិនចូលប្រាក់ខែ':'Not approved → not in payroll','Supervisor អនុម័ត':'Supervisor approves','ប្រព័ន្ធគណនា OT':'OT calculation',
+'ធម្មតា(ម៉ោង)':'Normal (h)','OT(ម៉ោង)':'OT (h)','OT (ម៉ោង)':'OT (h)',
+// ប្រាក់បៀវត្ស
+'ប្រាក់បៀវត្ស':'Payroll','💵 ប្រាក់បៀវត្ស':'💵 Payroll','💵 ក្រដាសប្រាក់':'💵 Banknotes','កែតម្រូវ & កម្ចី':'Adjustments & Loans','កែតម្រូវ និងកម្ចី':'Adjustments & Loans','គណនា (Draft)':'Calculate (Draft)','គណនា Draft':'Calculate Draft','ព្រាង (មិនទាន់គណនា)':'Draft (not calculated)','🔄 គណនាឡើងវិញ':'🔄 Recalculate','✔ អនុម័ត':'✔ Approve','🔒 Lock + បង្កើត Journal':'🔒 Lock + create Journal','💵 បានបើកប្រាក់':'💵 Mark as paid',
+'🏦 បញ្ជីធនាគារ Excel':'🏦 Bank list Excel','🖨 Payslip ទាំងអស់':'🖨 All payslips','ចំណូលសរុប':'Gross','ពន្ធ':'Tax','កាត់សរុប':'Total deductions','កាត់':'Deduct','ចំណូល':'Earnings','NSSF':'NSSF','បង្គត់':'Rounding','បំបែកការគណនា':'Calculation breakdown','ចំណុច':'Item',
+'ចំណូលជាប់ពន្ធ':'Taxable income','NSSF និយោជក':'Employer NSSF','ចំណាយសរុប':'Total cost','ព្រមាន':'Warning','ប្រែប្រួល':'Changed','ពីខែមុន':'vs last month','បុគ្គលិកថ្មី':'New employee',
+'មិនទាន់បានគណនាខែ':'Payroll not yet calculated for','OT រង់ចាំអនុម័ត៖':'OT pending approval:','(មិនចូលប្រាក់ខែបើមិនអនុម័ត)':'(not included in payroll unless approved)','Draft':'Draft','Lock + Journal':'Lock + Journal','បើកប្រាក់':'Paid',
+'ការកែក្រោយ Lock ធ្វើជា adjustment ក្នុងខែបន្ទាប់។ ចំនួនវិជ្ជមាន = បន្ថែម អវិជ្ជមាន = កាត់។ កម្ចីដកជាដំណាក់កាលស្វ័យប្រវត្តិ។':'Corrections after Lock are made as an adjustment in the next month. Positive = add, negative = deduct. Loans are deducted in installments automatically.',
+'បុគ្គលិក':'Employee','អនុវត្តខែ':'Apply month','ចំនួន':'Amount','មូលហេតុ':'Reason','បន្ថែម adjustment':'Add adjustment','កម្ចី: បុគ្គលិក':'Loan: employee','ចំនួនសរុប (៛)':'Total amount (៛)','ចំនួនខែសង':'Installments (months)','ចាប់ផ្តើមខែ':'Start month','បន្ថែមកម្ចី':'Add loan','កម្ចី':'Loan','កម្ចីបុគ្គលិកត្រូវទទួល':'Employee loans receivable',
+// ក្រដាសប្រាក់
+'ការបែងចែកក្រដាសប្រាក់ (សាច់ប្រាក់)':'Banknote Breakdown (Cash)','⚠ ប្រាក់បៀវត្សខែនេះមិនទាន់អនុម័ត — តួលេខអាចប្រែប្រួល។ ត្រូវបោះពុម្ពបន្ទាប់ពីអនុម័ត។':'⚠ This month\'s payroll is not approved yet — figures may change. Print after approval.','រួមទាំងបុគ្គលិកបើកតាមធនាគារ':'Include bank-paid employees','បើកជា:':'Pay in:','រៀល':'KHR','ក្រដាសប្រើ:':'Notes used:','កែការកំណត់':'Edit settings','ប្រាក់សុទ្ធ ៛':'Net ៛','ប្រាក់សុទ្ធ (៛)':'Net (៛)','សរុបសន្លឹក':'Total notes','សំណល់ ៛':'Remainder ៛','ហត្ថលេខា':'Signature','សរុប (ត្រូវរៀបចំ)':'Total (to prepare)','គ្មានបុគ្គលិកបើកសាច់ប្រាក់':'No cash-paid employees','សន្លឹក':'notes',
+'វិធីគណនា៖ ចំនួនសន្លឹក':'Method: the number of notes is the','តិចបំផុត':'minimum','ដែលបូកស្មើនឹងប្រាក់សុទ្ធ (dynamic programming) ក្នុងចំណោមក្រដាសដែលបានបើកក្នុងការកំណត់។ "សំណល់" = ចំនួនដែលមិនអាចបង់បានដោយក្រដាសដែលមាន (គួរតែ 0)។ ជួរ "សរុប" ប្រាប់ចំនួនក្រដាសត្រូវដកពីធនាគារ។':' that adds up to the net pay (dynamic programming), among the notes enabled in settings. "Remainder" = amount that cannot be paid with the available notes (should be 0). The "Total" row shows how many notes to withdraw from the bank.',
+'ក្រដាសប្រាក់ & រូបិយប័ណ្ណ':'Banknotes & Currency','ក្រដាសប្រាក់ដែលប្រើបើកប្រាក់ខែ':'Banknotes used for payroll','ក្រដាសរៀល (៛)':'KHR notes (៛)','ក្រដាសដុល្លារ ($)':'USD notes ($)','ម៉ាស៊ីនគិតលេខសាកល្បង':'Test calculator','ប្រាក់សុទ្ធ (៛)':'Net pay (៛)','បែងចែក':'Break down','រូបិយប័ណ្ណបើកប្រាក់ (លំនាំដើម)':'Pay currency (default)','ដុល្លារ (ចំនួនគត់) + រៀលសល់':'USD (whole dollars) + remaining KHR','អត្រា ៛/$ (ប្រើក្នុងការបែងចែក)':'Rate ៛/$ (used for splitting)','ដុល្លារ:':'USD:','រៀល:':'KHR:',
+'ធីកតែក្រដាសដែលរោងចក្រមានពិតប្រាកដ។ ប្រព័ន្ធនឹងគណនាចំនួនសន្លឹក':'Tick only the notes the factory actually has. The system calculates the','ពីក្រដាសដែលបានធីក ឧ. ២៥៣,០០០ ៛ = ៥០,០០០×៥ + ២,០០០×១ + ១,០០០×១។':'from the ticked notes, e.g. 253,000 ៛ = 50,000×5 + 2,000×1 + 1,000×1.',
+// គណនេយ្យ
+'សៀវភៅ Journal':'Journal','តារាងតុល្យការសាកល្បង':'Trial Balance','បំណុលស្ថាប័ន (NSSF/ពន្ធ)':'Authority liabilities (NSSF/Tax)','ឥណពន្ធ (Dr)':'Debit (Dr)','ឥណទាន (Cr)':'Credit (Cr)','សមតុល្យ (Dr−Cr)':'Balance (Dr−Cr)','គណនី':'Account','តុល្យ':'Balanced','ថ្ងៃកំណត់':'Due date','មិនទាន់បង់':'Unpaid','បានបង់':'Paid','កត់ថាបានបង់':'Mark as paid','បង់ស្ថាប័ន':'Pay authority','NSSF ត្រូវបង់':'NSSF payable','ពន្ធលើប្រាក់ខែត្រូវបង់':'Salary tax payable','ប្រាក់បៀវត្សត្រូវបង់':'Salaries payable','ចំណាយប្រាក់ខែ':'Salary expense','ធនាគារ/សាច់ប្រាក់':'Bank/Cash','ប្រាក់ខែត្រូវបង់':'Salaries payable','ពន្ធ':'Tax','ចំណាយប្រាក់បៀវត្ស':'Payroll expense','បង់ NSSF':'Pay NSSF','បើកប្រាក់បៀវត្ស':'Pay salaries','បំណុល':'Liability','ប្រភេទ':'Type',
+'ចំណាយ NSSF និយោជក':'Employer NSSF expense','ប្រាក់បៀវត្ស (ចំណាយ/បំណុល) និងពេល':'Payroll (expense/liability) and timing','ចំណាយប្រាក់បៀវត្ស':'Payroll expense','Journal ត្រូវបង្កើតស្វ័យប្រវត្តិពេល':'Journal is created automatically when','2110 NSSF · 2120 ពន្ធ · 1300 កម្ចី':'2110 NSSF · 2120 Tax · 1300 Loans',
+'ចំណាយប្រាក់បៀវត្ស':'Payroll expense',
+// របាយការណ៍
+'ជ្រើសរបាយការណ៍':'Select report','🖨 បោះពុម្ព/PDF':'🖨 Print/PDF','ចំនួនបុគ្គលិកតាមផ្នែក':'Headcount by department','ប្រាក់បៀវត្សសង្ខេបតាមផ្នែក':'Payroll summary by department','បញ្ជីប្រាក់បៀវត្សលម្អិត':'Detailed payroll register','របាយការណ៍ OT':'OT report','សង្ខេបវត្តមាន':'Attendance summary','NSSF និងពន្ធ':'NSSF and tax','បញ្ជីផ្ទេរប្រាក់ធនាគារ':'Bank transfer list','គ្មានទិន្នន័យ':'No data','សរុបម៉ោង':'Total hours','បញ្ជីលម្អិត':'Details','ទិន្នន័យ':'Data','មានទិន្នន័យ':'Has data','ថ្ងៃមក':'Days present','យឺត(ដង)':'Late (times)','យឺត(នាទី)':'Late (min)','យឺត (នាទី)':'Late (min)','ម៉ោងធ្វើការ':'Hours worked','NSSF បុគ្គលិក':'Employee NSSF','NSSF និយោជក (សរុប)':'Employer NSSF (total)','NSSF + ពន្ធ':'NSSF + Tax','ប្រាក់សុទ្ធ':'Net pay','របាយការណ៍ + Payslip':'Reports + Payslip','វិធី':'Method','ពេល':'Time','ព័ត៌មាន':'Info','ប្រាក់ខែគោល':'Base salary','ឬ':'or','ពី':'From','ដល់':'To',
+// ការកំណត់
+'អត្រា & រូបមន្ត':'Rates & Formulas','អ្នកប្រើ & សុវត្ថិភាព':'Users & Security','បញ្ជីមេ':'Master Lists','សុខភាពប្រព័ន្ធ':'System Health','ទិន្នន័យ & បម្រុងទុក':'Data & Backup','ការកំណត់ប្រព័ន្ធ':'System Settings','ការសន្មត៖':'Assumptions:',
+'អត្រា OT, NSSF, ពិដាន, តារាងពន្ធ និងការកាត់បន្ថយអ្នកពឹងផ្អែក ខាងក្រោមជាតម្លៃលំនាំដើម។ សូមផ្ទៀងផ្ទាត់ជាមួយច្បាប់ការងារ/NSSF/អគ្គនាយកដ្ឋានពន្ធដារបច្ចុប្បន្ន មុនប្រើពិតប្រាកដ។ ការកែមិនប៉ះពាល់ខែដែលបាន Lock (មាន snapshot)។':'The OT rates, NSSF, ceiling, tax brackets and dependent deduction below are default values. Please verify against current labor law / NSSF / General Department of Taxation before real use. Changes do not affect Locked months (they have a snapshot).',
+'ឈ្មោះក្រុមហ៊ុន/រោងចក្រ':'Company / factory name','ថ្ងៃធ្វើការ/ខែ':'Working days/month','ម៉ោង/ថ្ងៃ':'Hours/day','OT ជំហាន(នាទី)':'OT step (min)','OT អតិបរមា/ខែ(ម៉ោង)':'Max OT/month (hours)','បង្គត់ប្រាក់សុទ្ធ(៛)':'Round net pay (៛)','អត់ឱនមកយឺត(នាទី)':'Late grace (min)','កាត់បន្ថយ/អ្នកពឹងផ្អែក(៛)':'Deduction/dependent (៛)','អត្រាប្តូរ ៛/$':'Exchange rate ៛/$',
+'មេគុណ OT ធម្មតា':'OT multiplier – normal','មេគុណ OT យប់':'OT multiplier – night','មេគុណ OT ថ្ងៃអាទិត្យ':'OT multiplier – Sunday','មេគុណ OT ថ្ងៃបុណ្យ':'OT multiplier – holiday','NSSF បុគ្គលិក (អត្រា)':'Employee NSSF (rate)','NSSF និយោជក (អត្រា)':'Employer NSSF (rate)','ពិដានប្រាក់ខែ NSSF':'NSSF salary ceiling','ថ្ងៃបង់ NSSF (ខែបន្ទាប់)':'NSSF due day (next month)','ថ្ងៃបង់ពន្ធ (ខែបន្ទាប់)':'Tax due day (next month)','តារាងពន្ធ (JSON: from,to,rate)':'Tax brackets (JSON: from,to,rate)','ថ្ងៃបុណ្យ (YYYY-MM-DD ចែកដោយក្បៀស)':'Holidays (YYYY-MM-DD comma-separated)',
+'អ្នកប្រើប្រាស់':'Users','＋ បង្កើតអ្នកប្រើ':'＋ Create user','បង្កើតអ្នកប្រើថ្មី':'Create new user','ឈ្មោះ':'Name','ចូលចុងក្រោយ':'Last login','សកម្ម':'Active','ចាក់សោ':'Locked','ពាក្យសម្ងាត់ demo':'Demo password','អ្នក':'You','ដោះសោ':'Unlock','សុវត្ថិភាពការចូល':'Login security','ផុតម៉ោងអសកម្ម (នាទី)':'Idle timeout (min)','ចូលខុសអតិបរមា (ដង)':'Max failed logins','ចាក់សោ (នាទី)':'Lock duration (min)','ប្រវែងពាក្យសម្ងាត់អប្បបរមា':'Min password length','តារាងសិទ្ធិតាម Role':'Permissions by role','ម៉ូឌុល':'Module',
+'ការចូលប្រើនេះដំណើរការក្នុង browser តែមួយប៉ុណ្ណោះ (មិនទាន់ចែករំលែកទិន្នន័យរវាងកុំព្យូទ័រច្រើនទេ) ហើយជាការការពារកម្រិតមូលដ្ឋាន — អ្នកមានចំណេះដឹងបច្ចេកទេសដែលចូលដល់ browser នេះអាចកាត់វាបាន។ សម្រាប់ប្រើច្រើនកុំព្យូទ័រ និងសុវត្ថិភាពពិត ត្រូវភ្ជាប់ Supabase។':'This login works in a single browser only (data is not shared between computers) and is basic protection — a technical person with access to this browser can bypass it. For multi-computer use and real security, connect Supabase.',
+'ពាក្យសម្ងាត់បច្ចុប្បន្ន':'Current password','ពាក្យសម្ងាត់ថ្មី (≥ 8 តួ)':'New password (≥ 8 chars)','ពាក្យសម្ងាត់ (≥ 8 តួ)':'Password (≥ 8 chars)','បញ្ជាក់':'Confirm',
+'ផ្នែក / ខ្សែចង្វាក់':'Department / Line','ផ្នែក/ខ្សែចង្វាក់':'Department / Line','ប្រភេទប្រាក់ឧបត្ថម្ភ':'Allowance types','ធនាគារ / Wing':'Banks / Wing','បន្ថែមថ្មី':'Add new','ចំនួនលំនាំដើម (៛)':'Default amount (៛)','ជាប់ពន្ធ':'Taxable','មិនជាប់ពន្ធ':'Non-taxable','បាទ/ចាស':'Yes','ទេ':'No','ឈ្មោះក្រុមហ៊ុន':'Company name','ម្ហូប':'Meal','ម្ហូប (130,000)':'Meal (130,000)','ធ្វើដំណើរ':'Transport','ធ្វើដំណើរ (100,000)':'Transport (100,000)','វត្តមាន (40,000)':'Attendance (40,000)','ការងារយប់ (50,000)':'Night work (50,000)',
+'បញ្ជីទាំងនេះជាជម្រើសក្នុងទម្រង់បុគ្គលិក (និងបន្ថែមស្វ័យប្រវត្តិពេលនាំចូល)។ ការលុបចេញពីបញ្ជីមិនប៉ះតម្លៃរបស់បុគ្គលិកដែលមានស្រាប់ទេ។':'These lists are the choices in the employee form (and are added automatically on import). Removing from a list does not change existing employees\' values.',
+// សុខភាព
+'ការត្រួតពិនិត្យសុខភាពប្រព័ន្ធ':'System Health Check','🔄 ពិនិត្យម្តងទៀត':'🔄 Re-check','ចំណុចត្រួតពិនិត្យ':'Check','ជាប់':'Pass','បញ្ហា':'Problems','ទំហំទិន្នន័យ':'Data size','ចំនួនទិន្នន័យ':'Data counts','កំហុសកម្មវិធី (១០ ចុងក្រោយ)':'App errors (last 10)','សម្អាត':'Clear','✅ គ្មានកំហុស':'✅ No errors','ការរក្សាទុកចុងក្រោយ':'Last saved','កំណត់ត្រាវត្តមាន':'Attendance records','ខែប្រាក់បៀវត្ស':'Payroll months','Journal':'Journal','អ្នកប្រើ':'Users',
+'✓ ជាប់':'✓ Pass','⚠ ព្រមាន':'⚠ Warning','✗ បញ្ហា':'✗ Problem','Admin សកម្ម':'Active admin','ពាក្យសម្ងាត់ demo':'Demo passwords','ផុតម៉ោងអសកម្ម':'Idle timeout','បម្រុងទុកទិន្នន័យ':'Data backup','កូដបុគ្គលិកស្ទួន':'Duplicate employee codes','បុគ្គលិកខ្វះប្រាក់ខែ/វេន':'Employees missing salary/shift','បើកធនាគារតែខ្វះលេខគណនី':'Bank-paid but no account number','បុគ្គលិកសកម្មតែផុតកិច្ចសន្យារួច':'Active employees with expired contract','វត្តមានគ្មានម្ចាស់':'Orphan attendance records','វត្តមានស្ទួន (បុគ្គលិក+ថ្ងៃ)':'Duplicate attendance (employee+day)','វត្តមានខ្វះម៉ោងចេញ/ចូល (ត្រូវពិនិត្យ)':'Attendance missing in/out time (needs review)','ម៉ោងធ្វើការលើស ១៦ ម៉ោង/ថ្ងៃ':'Over 16 working hours/day','ថ្ងៃបុណ្យជាតិ':'Public holidays','ខែចាស់មិនទាន់បិទ':'Old months not closed','Journal មិនតុល្យ':'Unbalanced Journal','ខែ Lock គ្មាន snapshot អត្រា':'Locked months without rate snapshot','បំណុល NSSF/ពន្ធ ត្រូវនឹង Journal':'NSSF/Tax liabilities match Journal','បំណុលស្ថាប័នហួសកំណត់':'Overdue authority liabilities','តារាងពន្ធត្រឹមត្រូវ':'Tax table valid','តម្លៃការកំណត់សមហេតុផល':'Settings values reasonable','ក្រដាសតូចបំផុត ត្រូវនឹងការបង្គត់ប្រាក់សុទ្ធ':'Smallest note matches net pay rounding','កំហុសកម្មវិធី (error log)':'App errors (error log)',
+'គ្រប់ Journal តុល្យ':'All Journals balanced','ត្រូវគ្នា':'Matches','ជណ្តើរ បន្តគ្នា':'brackets, contiguous','គណនីនៅប្រើ demo1234 — ប្តូរ ឬលុបមុនប្រើពិត':'accounts still use demo1234 — change or delete before real use','មិនទាន់ធ្លាប់បម្រុងទុក — ទិន្នន័យមានតែក្នុង browser នេះ':'Never backed up — data exists only in this browser','មិនទាន់បញ្ចូល — OT ថ្ងៃបុណ្យនឹងគិតខុស (បញ្ចូលតាមប្រកាសរបស់ក្រសួង)':'Not entered — holiday OT will be wrong (enter per ministry announcement)','នាទី':'min','ថ្ងៃមុន':'days ago','ចុងក្រោយ':'last','ក្រដាសតូចបំផុត':'Smallest note','បង្គត់':'rounding','ចំនួន':'Amount',
+// ទិន្នន័យ
+'បម្រុងទុក និងស្ដារ':'Backup & Restore','⬇ បម្រុងទុកទាំងអស់ (JSON)':'⬇ Back up everything (JSON)','ស្ដារពី JSON៖':'Restore from JSON:','បម្រុងទុកចុងក្រោយ៖ មិនទាន់ធ្លាប់។ ឯកសារបម្រុងទុកមានទិន្នន័យបុគ្គលិក និងហាមចែកចាយ។ ការស្ដារនឹងជំនួសទិន្នន័យបច្ចុប្បន្នទាំងអស់។ ឯកសារបម្រុងទុកមិនមានពាក្យសម្ងាត់ជាអក្សរច្បាស់ទេ (មាន hash ប៉ុណ្ណោះ)។':'Last backup: never. The backup file contains employee data — do not distribute. Restoring replaces all current data. The backup file contains no plain-text passwords (hashes only).','ទិន្នន័យសាកល្បង / លុប':'Demo data / Delete','ផ្ទុកទិន្នន័យសាកល្បង':'Load demo data','🗑 លុបទាំងអស់ ចាប់ផ្តើមទទេ':'🗑 Delete everything, start empty',
+// កំណត់ហេតុ
+'កំណត់ហេតុសកម្មភាព':'Activity Log','អ្នកប្រើ':'User','សកម្មភាព':'Action','លម្អិត':'Details','កំណត់ហេតុមិនអាចកែ ឬលុបពី UI បានទេ (រក្សា ៥,០០០ ចុងក្រោយ)។ ការចូល/ចាក់សោ/ការកែអ្នកប្រើ/ប្រាក់ខែ/ការនាំចេញ ត្រូវបានកត់ទុក។':'The log cannot be edited or deleted from the UI (last 5,000 kept). Logins, lockouts, user changes, payroll and exports are recorded.','មិនមាន':'None',
+// Flowchart / Dev
+'ដំណើរការប្រាក់បៀវត្សប្រចាំខែ':'Monthly payroll process','ដំណើរការ OT និងការអនុម័ត':'OT and approval process','ដំណើរការ Journal គណនេយ្យ':'Accounting Journal process','🟩 រួចរាល់ · 🟦 ជំហានបច្ចុប្បន្ន · ⬜ មិនទាន់ដល់ — ចុចប្រអប់ដើម្បីទៅកាន់ម៉ូឌុល។ ជំហានបន្ទាប់៖':'🟩 Done · 🟦 Current step · ⬜ Not yet — click a box to go to the module. Next step:','SQL សម្រាប់ Supabase':'SQL for Supabase','ចម្លង SQL':'Copy SQL','ទាញយក schema.sql':'Download schema.sql','សាកល្បងម៉ាស៊ីនគណនា (Self-test)':'Calculation engine self-test','ដំណើរការ test':'Run tests',
+'ចម្លង SQL ទៅ Supabase → SQL Editor ហើយចុច Run ម្តងទាំងមូល។ វាបង្កើតក្នុង schema':'Copy SQL to Supabase → SQL Editor and press Run once for the whole script. It creates everything in schema','ដាច់ដោយឡែក មិនប៉ះតារាងចាស់ក្នុង public ទេ។ បន្ទាប់មកបន្ថែម':'separately and does not touch old tables in public. Then add','ក្នុង Project Settings → API → Exposed schemas។ (កំណែនេះនៅមិនទាន់ភ្ជាប់ទៅ Supabase ទេ — ទិន្នន័យនៅក្នុង browser។)':'in Project Settings → API → Exposed schemas. (This version is not yet connected to Supabase — data is in the browser.)',
+// ទូទៅ ប៊ូតុង ម៉ូដាល់
+'បិទ':'Close','ប្រាក់សុទ្ធ (មិនទាន់គណនា)':'Net pay (not calculated)','ពិនិត្យ':'Check','ក្រដាសប្រាក់':'Banknotes','និង':'and','មុននាំចូល។':'before importing.','— ល្អបំផុត។':'— best.','• ខ្វះ scan':'• missing scan','• នាំចូលបាន':'• importable','• បន្ទាត់អានមិនបាន':'• unreadable lines','ឧ. 250':'e.g. 250','រួចរាល់':'Done','ជំហានបច្ចុប្បន្ន':'Current step','ប្រព័ន្ធ / SQL — ':'System / SQL — ',
+'កំណែដំបូង: បុគ្គលិក (ម្តងមួយ + Excel/PDF/CSV), វត្តមាន/scan, OT, ប្រាក់បៀវត្ស, ក្រដាសប្រាក់, គណនេយ្យ, របាយការណ៍ (Excel/PDF), អ្នកប្រើ, បញ្ជីមេ, Health check, កំណត់ហេតុ, IndexedDB; អក្សរធំ/ដិត; ចុច២ដងលើបុគ្គលិកដើម្បីកែ; ប្តូរភាសា ខ្មែរ/English; ឈ្មោះខែលើវត្តមាន':'First version: employees (one-by-one + Excel/PDF/CSV), attendance/scan, OT, payroll, banknotes, accounting, reports (Excel/PDF), users, master lists, health check, audit log, IndexedDB; larger/bolder text; double-click employee to edit; Khmer/English language switch; month name on attendance',
+'រោងចក្រសាកល្បង ភ្នំពេញ':'Demo Factory, Phnom Penh','អ្នកគ្រប់គ្រង':'Administrator','បុគ្គលិក HR':'HR staff','គណនេយ្យករ':'Accountant','ស្ដារ':'Restore','មិនទាន់':'not yet','ទាំង':'all','សរុប':'Total',
+// ជំហាន flow
+'ព្រឹក 07:00-16:00':'Morning 07:00-16:00','ល្ងាច 15:00-24:00':'Evening 15:00-24:00','យប់ 22:00-07:00':'Night 22:00-07:00','ថ្ងៃចូល':'Hire date'
+
+,'ថ្ងៃកំណត់បង់ (NSSF ថ្ងៃទី':'Due days (NSSF day','ពន្ធ ថ្ងៃទី':'tax day','នៃខែបន្ទាប់) ជាការសន្មត — ផ្ទៀងផ្ទាត់ជាមួយច្បាប់ ហើយកែក្នុងការកំណត់។':'of the next month) are assumptions — verify with the law and edit in Settings.',
+'ចូលរួម':'Included','មិនចូលរួម':'Not included','បំណុលត្រូវបង់ស្ថាប័ន':'Liabilities payable to authorities','ពន្ធលើប្រាក់ខែ':'Salary tax','(ដកសាច់ប្រាក់)':'(withdraw cash)','បន្ទាន់':'Urgent','បុណ្យ':'Holiday','អាទិត្យ':'Sunday','មេគុណ':'Multiplier','សាកល្បង':'Demo','ភាពខុសគ្នាបង្គត់':'Rounding difference','ម្ហូប':'Meal',
+'— ត្រូវជា PDF មានអក្សរ (មិនមែនរូបភាព scan) ហើយត្រូវការអ៊ីនធឺណិត ដើម្បីផ្ទុកកម្មវិធីអាន PDF។ ជួរទីមួយត្រូវជាក្បាលជួរឈរ។ ប្រព័ន្ធស្គាល់ក្បាលជួរជាអង់គ្លេស ឬខ្មែរ (ឧ. code, name_km, salary, ប្រាក់ខែ, ផ្នែក…)។ ក្នុងជួរ "gender" ប្រើ M/F ឬ ប្រុស/ស្រី។ ទាំងអស់ត្រូវ':'— PDF must contain real text (not a scanned image) and needs internet to load the PDF reader. The first row must be the column headers. Headers may be English or Khmer (e.g. code, name_km, salary, ប្រាក់ខែ, ផ្នែក…). In the "gender" column use M/F or ប្រុស/ស្រី. All rows must be',
+'បង្កើតទិន្នន័យសាកល្បង':'Create demo data','កែ Settings':'Edit settings','កែក្រដាសប្រាក់':'Edit banknotes','កែបុគ្គលិក':'Edit employee','កែសុវត្ថិភាព':'Edit security','កែអ្នកប្រើ':'Edit user','គណនា Draft':'Calculate Draft','ចាក់សោគណនី':'Account locked','ចូលបរាជ័យ':'Login failed','ដោះសោអ្នកប្រើ':'Unlock user','នាំចូលបុគ្គលិក':'Import employees','នាំចេញ Excel':'Export Excel','បង់បំណុលស្ថាប័ន':'Pay authority liability','បង្កើត Admin ដំបូង':'Create first Admin','បង្កើតអ្នកប្រើ':'Create user','បញ្ជីមេ':'Master lists','បន្ថែមបុគ្គលិក':'Add employee','បោះពុម្ពរបាយការណ៍':'Print report','ប្តូរស្ថានភាព':'Change status','លុបវត្តមាន':'Delete attendance','លុបអ្នកប្រើ':'Delete user','ស្ដារទិន្នន័យ':'Restore data','ស្ថានភាពប្រាក់បៀវត្ស':'Payroll status','ស្រង់វត្តមានពីម៉ាស៊ីនស្កេន':'Scanner attendance import','អនុម័ត OT ទាំងអស់':'Approve all OT','ពាក្យសម្ងាត់':'Password','ប្តូរពាក្យសម្ងាត់':'Change password','ទិន្នន័យ':'Data'
+,'ចូលប្រាក់ខែ':'In payroll','＋ បន្ថែម':'＋ Add'
+};
+
+let lang=localStorage.getItem('hrp_lang')||'km';
+const KH=/[\u1780-\u17DA\u17DC-\u17FF]/;
+let _re=null;
+const _esc=k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function trText(s){ if(!KH.test(s)) return s; const t=s.trim(); if(EN[t]!==undefined) return s.replace(t,EN[t]).replace(/។/g,'.');
+  if(!_re) _re=new RegExp(Object.keys(EN).sort((a,b)=>b.length-a.length).map(k=>k.length<5?'(?<![\\u1780-\\u17DA\\u17DC-\\u17FF])'+_esc(k)+'(?![\\u1780-\\u17DA\\u17DC-\\u17FF])':_esc(k)).join('|'),'g');
+  return s.replace(_re,m=>EN[m]).replace(/។/g,'.'); }
+function trAttrs(el){ ['placeholder','title'].forEach(a=>{ const v=el.getAttribute&&el.getAttribute(a); if(v&&KH.test(v)){ const r=trText(v); if(r!==v) el.setAttribute(a,r); } }); }
+function trNode(root){ if(lang!=='en'||!root) return; trAttrs(root); const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[]; let n; while(n=w.nextNode()) L.push(n);
+  L.forEach(n=>{ const p=n.parentNode&&n.parentNode.nodeName; if(p==='TEXTAREA'||p==='SCRIPT'||p==='STYLE') return; const v=n.nodeValue, r=trText(v); if(r!==v) n.nodeValue=r; });
+  if(root.querySelectorAll) root.querySelectorAll('[placeholder],[title]').forEach(trAttrs); }
+if(lang==='en'){ document.documentElement.lang='en';
+  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1) trNode(n); else if(n.nodeType===3){ const r=trText(n.nodeValue); if(r!==n.nodeValue) n.nodeValue=r; } }))).observe(document.documentElement,{childList:true,subtree:true});
+  ['alert','confirm','prompt'].forEach(f=>{ const o=window[f].bind(window); window[f]=(m,...a)=>o(trText(String(m)),...a); }); }
+async function toggleLang(){ localStorage.setItem('hrp_lang',lang==='en'?'km':'en'); try{ if(saveT){ clearTimeout(saveT); } await flush(); }catch(e){} location.reload(); }
+function showVersion(){ modal(`<h3>HR · Payroll — ${APP_VERSION}</h3><table><tr><th>Version</th><th>Date</th><th>Changes</th></tr>${CHANGELOG.map(c=>`<tr><td><b>${c[0]}</b></td><td>${c[1]}</td><td>${esc(c[2])}</td></tr>`).join('')}</table><p><button class="b g" onclick="closeModal()">បិទ</button></p>`); }
 const MONTHS_KH = ['មករា','កុម្ភៈ','មីនា','មេសា','ឧសភា','មិថុនា','កក្កដា','សីហា','កញ្ញា','តុលា','វិច្ឆិកា','ធ្នូ'];
 const mkh = ym => { const [y,m]=ym.split('-').map(Number); return `${MONTHS_KH[m-1]} ${y}`; };
 const todayStr = () => Engine.fmtDate(new Date());
@@ -699,14 +841,15 @@ function lineChart(labels,vals,{h=220,fmt=R}={}){
 const short=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(0)+'K':String(Math.round(n));
 
 /* ========== Shell ========== */
+function verLang(){ const v=document.getElementById('verBtn'), l=document.getElementById('langBtn'); if(v) v.textContent=APP_VERSION; if(l) l.textContent=lang==='en'?'🌐 EN → ខ្មែរ':'🌐 ខ្មែរ → EN'; }
 function render(){
   const _side=document.getElementById('side'), _ub=document.getElementById('userBox');
-  if(!S||!S.users.length||!me){ _side.innerHTML=''; _ub.innerHTML=''; document.getElementById('title').textContent='HR · Payroll'; if(!S) renderWelcome(); else if(!S.users.length) renderSetup(); else renderLogin(); return; }
-  role=viewAs||me.role; userBox(); badge();
+  if(!S||!S.users.length||!me){ verLang(); _side.innerHTML=''; _ub.innerHTML=''; document.getElementById('title').textContent='HR · Payroll'; if(!S) renderWelcome(); else if(!S.users.length) renderSetup(); else renderLogin(); return; }
+  role=viewAs||me.role; userBox(); badge(); verLang();
   if(!can(tab)) tab=PERM[role][0];
   document.getElementById('monthSel').value=month;
   const pend=pendingOT(month).length;
-  document.getElementById('side').innerHTML=`<div class="brand"><i>🏭</i><div>HR · Payroll<small>${esc(S.settings.company)}</small></div></div>`+
+  document.getElementById('side').innerHTML=`<div class="brand"><i>🏭</i><div>HR · Payroll <span style="font-size:11px;background:#2563eb;border-radius:6px;padding:1px 6px">${APP_VERSION}</span><small>${esc(S.settings.company)}</small></div></div>`+
    NAV.map(([g,items])=>{ const vis=items.filter(i=>can(i[0])); return vis.length?`<div class="grp">${g}</div>`+vis.map(([k,ic,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')"><span>${ic}</span>${l}${k==='ot'&&pend?`<span class="badge">${pend}</span>`:''}</button>`).join(''):''; }).join('')+
    `<div class="sidefoot">${S.demo?'⚠️ ទិន្នន័យសាកល្បង<br>':''}ទិន្នន័យរក្សាក្នុង browser នេះ</div>`;
   const label={dash:'ទិដ្ឋភាពទូទៅ',emp:'បុគ្គលិក',shift:'វេនការងារ',att:'វត្តមាន',ot:'បន្ថែមម៉ោង (OT)',pay:'ប្រាក់បៀវត្ស',acct:'គណនេយ្យ',rep:'របាយការណ៍',flow:'ដំណើរការ (Flowchart)',set:'ការកំណត់',audit:'កំណត់ហេតុ',dev:'ប្រព័ន្ធ / SQL'}[tab];
@@ -868,7 +1011,7 @@ function vEmp(){
    <label>ផ្នែក<select onchange="UI.empDept=this.value;render()"><option value="">ទាំងអស់</option>${depts.map(d=>`<option ${d===UI.empDept?'selected':''}>${esc(d)}</option>`).join('')}</select></label>
    <label>ស្ថានភាព<select onchange="UI.empSt=this.value;render()"><option value="active" ${UI.empSt==='active'?'selected':''}>ធ្វើការ</option><option value="inactive" ${UI.empSt==='inactive'?'selected':''}>បិទ</option><option value="" ${UI.empSt===''?'selected':''}>ទាំងអស់</option></select></label></div>
    <div class="scroll"><table><tr><th>កូដ</th><th>ឈ្មោះ</th><th>ភេទ</th><th>ផ្នែក / តួនាទី</th><th>វេន</th><th>កិច្ចសន្យា</th><th>ថ្ងៃចូល</th><th class="n">ប្រាក់ខែ</th><th>ស្ថានភាព</th><th></th></tr>
-   ${list.map(e=>`<tr><td>${esc(e.code)}</td><td><b>${esc(e.nameKm)}</b><br><small style="color:var(--mute)">${esc(e.nameEn)}</small></td><td>${e.gender==='F'?'ស្រី':'ប្រុស'}</td><td>${esc(e.dept)}<br><small style="color:var(--mute)">${esc(e.position)}</small></td><td>${esc(shiftOf(e.shiftId)?.name||'-')}</td><td>${esc(e.contract)}</td><td>${esc(e.hireDate)}</td>
+   ${list.map(e=>`<tr ondblclick="empForm('${e.id}')" title="ចុច ២ដង ដើម្បីមើល/កែ"><td>${esc(e.code)}</td><td><b>${esc(e.nameKm)}</b><br><small style="color:var(--mute)">${esc(e.nameEn)}</small></td><td>${e.gender==='F'?'ស្រី':'ប្រុស'}</td><td>${esc(e.dept)}<br><small style="color:var(--mute)">${esc(e.position)}</small></td><td>${esc(shiftOf(e.shiftId)?.name||'-')}</td><td>${esc(e.contract)}</td><td>${esc(e.hireDate)}</td>
    <td class="n">${seeSal?R(e.baseSalary):'••••'}</td><td><span class="tag ${e.status==='active'?'ok':'bad'}">${e.status==='active'?'ធ្វើការ':'បិទ'}</span></td>
    <td style="white-space:nowrap"><button class="b g sm" onclick="empForm('${e.id}')">កែ</button> <button class="b g sm" onclick="toggleEmp('${e.id}')">${e.status==='active'?'បិទ':'បើក'}</button></td></tr>`).join('')||'<tr><td colspan="10" class="empty">មិនទាន់មានបុគ្គលិក — ចុច "បន្ថែម" ឬ "នាំចូល CSV"</td></tr>'}</table></div></div>`;
 }
@@ -993,7 +1136,7 @@ function vAtt(){
 function attGrid(){
   const dim=Engine.daysInMonth(month), emps=S.employees.filter(e=>e.status==='active'||S.attendance.some(a=>a.empId===e.id&&a.date.startsWith(month)));
   const map={}; S.attendance.filter(a=>a.date.startsWith(month)).forEach(a=>map[a.empId+'|'+a.date]=a);
-  let head=`<tr><th class="sticky">បុគ្គលិក</th>`; for(let d=1;d<=dim;d++){ const dow=Engine.parseDate(`${month}-${pad2(d)}`).getDay(); head+=`<th class="${dow===0?'sun':''}">${d}</th>`; } head+=`<th>មក</th><th>អវត្តមាន</th><th>យឺត</th><th>OT ម៉ោង</th></tr>`;
+  let head=`<tr><th class="sticky">បុគ្គលិក</th>`; for(let d=1;d<=dim;d++){ const dow=Engine.parseDate(`${month}-${pad2(d)}`).getDay(); head+=`<th class="${dow===0?'sun':''}">${d}</th>`; } head+=`<th>វត្តមាន</th><th>អវត្តមាន</th><th>យឺត</th><th>OT ម៉ោង</th></tr>`;
   const rows=emps.map(e=>{ let c='',P=0,A=0,Lt=0,OT=0; const sh=shiftOf(e.shiftId);
     for(let d=1;d<=dim;d++){ const date=`${month}-${pad2(d)}`, a=map[e.id+'|'+date], dow=Engine.parseDate(date).getDay();
       if(!a){ c+=`<td class="c ${dow===0?'sun':''}" onclick="attCell('${e.id}','${date}')"></td>`; continue; }
@@ -1001,14 +1144,14 @@ function attGrid(){
       if(a.status==='present'){P++; if(Engine.lateMinutes(a,sh,S.settings.lateGrace)) Lt++;} if(a.status==='absent'||a.status==='leave_unpaid')A++; OT+=o.minutes/60;
       c+=`<td class="c c-${a.review?'R':k}" title="${esc(a.in)}–${esc(a.out)}${o.minutes?' OT '+o.minutes/60+'ម៉ោង'+(a.otApproved?'':' (រង់ចាំ)'):''}" onclick="attCell('${e.id}','${date}')">${a.review?'⚠':sym}${o.minutes?`<span class="ot">${a.otApproved?'OT':'?'}</span>`:''}</td>`; }
     return `<tr><td class="sticky"><b>${esc(e.code)}</b> ${esc(e.nameKm)}</td>${c}<td><b>${P}</b></td><td>${A}</td><td>${Lt}</td><td>${OT||''}</td></tr>`; }).join('');
-  return `<div class="card"><h2>វត្តមានប្រចាំខែ <span class="sp"></span><span style="font-size:12px;color:var(--mute)">✓ មក · ✗ អវត្តមាន · ច ច្បាប់មានប្រាក់ · គ ច្បាប់គ្មានប្រាក់ · OT/? = OT អនុម័ត/រង់ចាំ · ចុចក្រឡាដើម្បីកែ</span></h2>
+  return `<div class="card"><h2>វត្តមានប្រចាំខែ ${mkh(month)} <span class="sp"></span><span style="font-size:12px;color:var(--mute)">✓ វត្តមាន · ✗ អវត្តមាន · ច ច្បាប់មានប្រាក់ · គ ច្បាប់គ្មានប្រាក់ · OT/? = OT អនុម័ត/រង់ចាំ · ចុចក្រឡាដើម្បីកែ</span></h2>
   <div class="scroll"><table class="grid">${head}${rows||`<tr><td colspan="${dim+5}" class="empty">គ្មានបុគ្គលិក</td></tr>`}</table></div></div>`;
 }
 function attList(){
   const list=S.attendance.filter(a=>a.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date)||a.empId.localeCompare(b.empId));
   return `<div class="card"><h2>បញ្ជីវត្តមាន <span class="tag">${list.length}</span><span class="sp"></span><button class="b sm" onclick="attCell('','${month}-01')" ${canEditAtt()?'':'disabled'}>＋ កត់វត្តមាន</button></h2><div class="scroll"><table><tr><th>ថ្ងៃ</th><th>បុគ្គលិក</th><th>ស្ថានភាព</th><th>ចូល–ចេញ</th><th class="n">យឺត (នាទី)</th><th>OT</th><th></th></tr>
   ${list.slice(0,400).map(a=>{ const e=empOf(a.empId); if(!e) return ''; const sh=shiftOf(e.shiftId), o=Engine.otFor(a,sh,S.settings), late=Engine.lateMinutes(a,sh,S.settings.lateGrace);
-   return `<tr><td>${a.date}</td><td>${esc(e.code)} ${esc(e.nameKm)}</td><td>${{present:'<span class="tag ok">មក</span>',absent:'<span class="tag bad">អវត្តមាន</span>',leave_paid:'<span class="tag info">ច្បាប់មានប្រាក់</span>',leave_unpaid:'<span class="tag warn">ច្បាប់គ្មានប្រាក់</span>'}[a.status]}</td><td>${esc(a.in)}${a.in?'–':''}${esc(a.out)}</td><td class="n">${late||''}</td>
+   return `<tr><td>${a.date}</td><td>${esc(e.code)} ${esc(e.nameKm)}</td><td>${{present:'<span class="tag ok">វត្តមាន</span>',absent:'<span class="tag bad">អវត្តមាន</span>',leave_paid:'<span class="tag info">ច្បាប់មានប្រាក់</span>',leave_unpaid:'<span class="tag warn">ច្បាប់គ្មានប្រាក់</span>'}[a.status]}</td><td>${esc(a.in)}${a.in?'–':''}${esc(a.out)}</td><td class="n">${late||''}</td>
    <td>${o.minutes?`${o.minutes/60} ម៉ោង ${S.settings.otLabels[o.type]} ${a.otApproved?'<span class="tag ok">អនុម័ត</span>':'<span class="tag warn">រង់ចាំ</span>'}`:''}</td><td><button class="b g sm" onclick="attCell('${e.id}','${a.date}')">កែ</button></td></tr>`; }).join('')||'<tr><td colspan="7" class="empty">មិនទាន់មានទិន្នន័យ</td></tr>'}</table></div></div>`;
 }
 function attCell(empId,date){
@@ -1429,7 +1572,7 @@ function repPrint(){ const r=buildReport(UI.rep), t=repTotRow(r); log('បោះ
 function bankXlsx(){ const p=S.periods[month]; if(!p) return alert('មិនទាន់មានប្រាក់បៀវត្សខែនេះ'); const rows=[[S.settings.company+' — បញ្ជីផ្ទេរប្រាក់ '+mkh(month)],[],['code','name','method','bank','account','net_KHR'],...p.items.map(i=>{ const e=empOf(i.employeeId); return [e.code,e.nameEn||e.nameKm,e.payMethod,e.bank||'',String(e.account||''),i.net]; })];
   xlsxDownload(`bank-${month}.xlsx`,'Bank',rows,[0,2]); }
 function attGridXlsx(){ const dim=Engine.daysInMonth(month); const map={}; S.attendance.filter(a=>a.date.startsWith(month)).forEach(a=>map[a.empId+'|'+a.date]=a);
-  const sym={present:'P',absent:'A',leave_paid:'L',leave_unpaid:'U'}; const rows=[[S.settings.company+' — វត្តមាន '+mkh(month)+' (P=មក A=អវត្តមាន L=ច្បាប់មានប្រាក់ U=ច្បាប់គ្មានប្រាក់ ?=ត្រូវពិនិត្យ)'],[],['កូដ','ឈ្មោះ',...Array.from({length:dim},(_,i)=>i+1),'មក','អវត្តមាន','OT(ម៉ោង)']];
+  const sym={present:'P',absent:'A',leave_paid:'L',leave_unpaid:'U'}; const rows=[[S.settings.company+' — វត្តមាន '+mkh(month)+' (P=វត្តមាន A=អវត្តមាន L=ច្បាប់មានប្រាក់ U=ច្បាប់គ្មានប្រាក់ ?=ត្រូវពិនិត្យ)'],[],['កូដ','ឈ្មោះ',...Array.from({length:dim},(_,i)=>i+1),'វត្តមាន','អវត្តមាន','OT(ម៉ោង)']];
   S.employees.filter(e=>e.status==='active').forEach(e=>{ const sh=shiftOf(e.shiftId); let P=0,A=0,OT=0; const cells=[]; for(let d=1;d<=dim;d++){ const a=map[e.id+'|'+`${month}-${pad2(d)}`]; if(!a){cells.push('');continue;} if(a.status==='present')P++; if(a.status==='absent'||a.status==='leave_unpaid')A++; OT+=Engine.otFor(a,sh,S.settings).minutes/60; cells.push(a.review?'?':sym[a.status]); } rows.push([e.code,e.nameKm,...cells,P,A,OT]); });
   xlsxDownload(`attendance-${month}.xlsx`,'វត្តមាន',rows,[0,2]); }
 function journalXlsx(){ const rows=[['date','ref','memo','account','account_name','debit','credit']]; S.journal.forEach(j=>j.lines.forEach(l=>rows.push([j.date,j.ref,j.memo,l.acct,Engine.ACCT[l.acct],l.dr,l.cr]))); xlsxDownload('journal.xlsx','Journal',rows,[0]); }
@@ -1492,7 +1635,7 @@ function runTests(){
   document.getElementById('testOut').innerHTML=`<p><b>${pass}/${cases.length} ជាប់</b></p><table>${out}</table>`;
   return {pass,total:cases.length};
 }
-(async()=>{ try{ let d=await idbGet(KEY); if(!d){ try{ d=JSON.parse(localStorage.getItem(KEY)); }catch(e){} } if(d){ S=ensureShape(d); me=sessionUser(); if(me) role=me.role; } }catch(e){ console.error(e); } document.getElementById('monthSel').value=month; render(); })();
+(async()=>{ try{ let d=await idbGet(KEY); if(!d){ try{ d=JSON.parse(localStorage.getItem(KEY)); }catch(e){} } if(d){ S=ensureShape(d); me=sessionUser(); if(me) role=me.role; } }catch(e){ console.error(e); } document.getElementById('monthSel').value=month; render(); trNode(document.body); })();
 </script>
 </body>
 </html>
