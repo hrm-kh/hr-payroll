@@ -28,7 +28,7 @@
     <input type="text" id="l-email" required placeholder="ឈ្មោះអ្នកប្រើ (Username)" autocomplete="username" autocapitalize="none" class="inp" />
     <input type="password" id="l-pass" required placeholder="ពាក្យសម្ងាត់" class="inp" />
     <p id="l-err" class="text-sm text-red-600 hidden"></p>
-    <button class="btn w-full">ចូលប្រព័ន្ធ</button>
+    <button id="l-btn" class="btn w-full">ចូលប្រព័ន្ធ</button>
   </form>
 </div>
 
@@ -101,6 +101,21 @@
       <div class="card hidden overflow-x-auto" id="journal"></div>
     </section>
 
+    <section id="v-users" class="hidden space-y-4">
+      <form id="user-form" class="card grid md:grid-cols-4 gap-3">
+        <input id="u-name" class="inp" placeholder="Username" required autocapitalize="none" autocomplete="off" />
+        <input id="u-pass" type="text" class="inp" placeholder="Password" required minlength="4" autocomplete="off" />
+        <select id="u-role" class="inp">
+          <option value="payroll">payroll</option>
+          <option value="supervisor">supervisor</option>
+          <option value="admin">admin</option>
+        </select>
+        <button class="btn">+ បង្កើតអ្នកប្រើ</button>
+      </form>
+      <p id="u-msg" class="text-sm"></p>
+      <div class="card overflow-x-auto" id="user-tbl"></div>
+    </section>
+
     <section id="v-settings" class="hidden card space-y-3">
       <p class="text-sm text-amber-700">⚠ អត្រា NSSF ពន្ធ និង OT ខាងក្រោមត្រូវផ្ទៀងផ្ទាត់ជាមួយក្រសួងការងារ/គ.ជ.ស.ស./អគ្គនាយកដ្ឋានពន្ធដារ មុនប្រើជាក់ស្តែង។ តម្លៃលំនាំដើមមិនមែនជាអត្រាផ្លូវការទេ។</p>
       <div class="grid md:grid-cols-4 gap-3 text-sm" id="set-form"></div>
@@ -140,29 +155,66 @@ async function checkSession() {
   const { data: { session } } = await db.auth.getSession();
   $('login').classList.toggle('hidden', !!session);
   $('app').classList.toggle('hidden', !session);
-  if (session) { me = session.user.email.replace(DOMAIN, ''); $('me').textContent = me; await loadAll(); }
+  if (!session) return;
+  me = session.user.email.replace(DOMAIN, '');
+  const { data: pf } = await db.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
+  myRole = pf ? pf.role : '';
+  $('me').textContent = me + (myRole ? ' (' + myRole + ')' : '');
+  TABS = myRole === 'admin' ? [...BASE_TABS, ['users', '៦. អ្នកប្រើ']] : BASE_TABS;
+  buildTabs();
+  await loadAll();
+  if (myRole === 'admin') await loadUsers();
 }
 $('login-form').addEventListener('submit', async e => {
   e.preventDefault();
+  const btn = $('l-btn'); btn.disabled = true;
   const { error } = await db.auth.signInWithPassword({ email: $('l-email').value.trim().toLowerCase().split('@')[0] + DOMAIN, password: $('l-pass').value });
-  if (error) { $('l-err').textContent = error.message; $('l-err').classList.remove('hidden'); } else checkSession();
+  btn.disabled = false;
+  if (error) { $('l-err').textContent = error.message; $('l-err').classList.remove('hidden'); }
+  else { $('l-err').classList.add('hidden'); $('l-pass').value = ''; checkSession(); }
 });
-async function logout() { await db.auth.signOut(); checkSession(); }
+async function logout() {
+  await db.auth.signOut();
+  shifts = []; emps = []; atts = []; pays = []; myRole = '';
+  $('l-pass').value = '';
+  checkSession();
+}
+db.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') checkSession(); });
 async function audit(action, detail) { await db.from('audit_logs').insert([{ user_email: me, action, detail }]); }
 
 // ---------- Tabs ----------
-const TABS = [['employees', '១. បុគ្គលិក'], ['shifts', '២. វេន'], ['attendance', '៣. វត្តមាន & OT'], ['payroll', '៤. ប្រាក់បៀវត្ស & គណនេយ្យ'], ['settings', '៥. ការកំណត់']];
-$('tabs').innerHTML = TABS.map(([k, t]) => `<button id="t-${k}" onclick="tab('${k}')" class="px-4 py-2.5 text-sm border-b-2 whitespace-nowrap">${t}</button>`).join('');
+const BASE_TABS = [['employees', '១. បុគ្គលិក'], ['shifts', '២. វេន'], ['attendance', '៣. វត្តមាន & OT'], ['payroll', '៤. ប្រាក់បៀវត្ស & គណនេយ្យ'], ['settings', '៥. ការកំណត់']];
+let TABS = BASE_TABS, myRole = '';
+function buildTabs() {
+  $('tabs').innerHTML = TABS.map(([k, t]) => `<button id="t-${k}" onclick="tab('${k}')" class="px-4 py-2.5 text-sm border-b-2 whitespace-nowrap">${t}</button>`).join('');
+  tab('employees');
+}
 function tab(k) {
   TABS.forEach(([x]) => {
     $('v-' + x).classList.toggle('hidden', x !== k);
     $('t-' + x).className = 'px-4 py-2.5 text-sm border-b-2 whitespace-nowrap ' + (x === k ? 'border-white text-white' : 'border-transparent text-emerald-200');
   });
 }
-tab('employees');
+buildTabs();
 $('f-month').value = new Date().toISOString().slice(0, 7);
 
 async function loadAll() { await loadSettings(); await loadShifts(); await loadEmps(); await loadAtts(); await loadPays(); }
+
+// ---------- User management (admin only) ----------
+async function loadUsers() {
+  const { data } = await db.from('profiles').select('*').order('created_at');
+  $('user-tbl').innerHTML = tbl(['Username', 'Role', 'បង្កើតនៅ'], (data || []).map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.role)}</td><td>${esc((u.created_at || '').slice(0, 10))}</td></tr>`).join(''));
+}
+$('user-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = { username: $('u-name').value, password: $('u-pass').value, role: $('u-role').value };
+  const m = $('u-msg');
+  const { data, error } = await db.functions.invoke('create-user', { body });
+  const err = (data && data.error) || (error && error.message);
+  if (err) { m.className = 'text-sm text-red-600'; m.textContent = err; return; }
+  m.className = 'text-sm text-emerald-700'; m.textContent = 'បង្កើតរួច៖ ' + body.username + ' (' + body.role + ')';
+  e.target.reset(); loadUsers();
+});
 
 // ---------- Settings ----------
 const SFIELDS = [['workDays', 'ថ្ងៃធ្វើការ/ខែ'], ['hoursDay', 'ម៉ោង/ថ្ងៃ'], ['nssfEmp', 'NSSF បុគ្គលិក (%)'], ['nssfEr', 'NSSF និយោជក (%)'], ['nssfCap', 'ប្រាក់ខែអតិបរមាសម្រាប់ NSSF ($, 0=គ្មាន)'], ['fx', 'អត្រាប្តូរ (រៀល/$)'], ['dep', 'ពន្ធ៖ បន្ថយក្នុងម្នាក់ពឹងផ្អែក (រៀល/ខែ)'], ['warnPct', 'ព្រមានពេល Net ប្តូរលើស (%)']];
