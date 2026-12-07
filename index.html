@@ -157,6 +157,157 @@ const Engine = (() => {
 })();
 </script>
 
+<script type="text/plain" id="schema-sql">
+-- HR & Payroll — Supabase/PostgreSQL schema (ដំណាក់កាលដំបូង)
+-- ប្រាក់ទាំងអស់ជា BIGINT រៀល (integer) មិនប្រើ float
+-- ដំណើរការក្នុង Supabase SQL Editor ទាំងមូលម្តង។ ត្រូវសាកល្បងលើ project ថ្មីមុនប្រើពិត។
+
+-- *** ដំណើរការក្នុង schema ដាច់ដោយឡែក "hrp" ដើម្បីមិនប៉ះពាល់តារាងដែលមានស្រាប់ក្នុង public (profiles, employees ...) ***
+create schema if not exists hrp;
+set search_path = hrp, public;
+
+create extension if not exists pgcrypto;
+
+-- ===== Roles =====
+create table profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  username text unique not null,
+  role text not null check (role in ('admin','hr','supervisor','accountant','worker')),
+  employee_id uuid,
+  created_at timestamptz default now()
+);
+create or replace function app_role() returns text language sql stable security definer set search_path=hrp as
+$$ select role from profiles where id = auth.uid() $$;
+
+-- ===== Master data =====
+create table departments (id uuid primary key default gen_random_uuid(), name_km text not null, name_en text);
+create table shifts (
+  id uuid primary key default gen_random_uuid(), name text not null,
+  start_time time not null, end_time time not null, break_min int not null default 0, is_night boolean default false);
+create table employees (
+  id uuid primary key default gen_random_uuid(),
+  code text unique not null, name_km text not null, name_en text, gender text, dob date,
+  national_id text, phone text, address text, photo_url text, nssf_no text,
+  department_id uuid references departments(id), position text,
+  hire_date date, end_date date, contract_type text, status text not null default 'active' check (status in ('active','inactive')),
+  base_salary bigint not null check (base_salary >= 0),
+  pay_type text not null default 'monthly', default_shift_id uuid references shifts(id),
+  pay_method text not null default 'cash', bank_name text, account_no text,
+  dependents int not null default 0, nssf_exempt boolean not null default false,
+  created_at timestamptz default now());
+create table employee_history (
+  id bigserial primary key, employee_id uuid not null references employees(id),
+  field text not null, old_value text, new_value text, effective_date date not null,
+  changed_by uuid references auth.users(id), changed_at timestamptz default now());
+create table employee_allowances (
+  id uuid primary key default gen_random_uuid(), employee_id uuid not null references employees(id),
+  name text not null, amount bigint not null, taxable boolean not null default false);
+
+-- ===== Rules (មាន effective date) =====
+create table payroll_rules (
+  id bigserial primary key, key text not null, value jsonb not null,
+  effective_from date not null, effective_to date);
+create table holidays (day date primary key, name text);
+create table exchange_rates (month text primary key, usd_khr int not null);
+
+-- ===== Attendance & OT =====
+create table shift_assignments (
+  id uuid primary key default gen_random_uuid(), employee_id uuid not null references employees(id),
+  shift_id uuid not null references shifts(id), work_date date not null, unique (employee_id, work_date));
+create table attendance (
+  id uuid primary key default gen_random_uuid(), employee_id uuid not null references employees(id),
+  work_date date not null, -- ថ្ងៃចាប់ផ្តើមវេន (វេនឆ្លងអធ្រាតរាប់តាមថ្ងៃនេះ)
+  status text not null check (status in ('present','absent','leave_paid','leave_unpaid')),
+  check_in timestamptz, check_out timestamptz, source text default 'manual',
+  ot_minutes int not null default 0, ot_type text, ot_approved boolean not null default false, ot_approved_by uuid,
+  unique (employee_id, work_date));
+
+-- ===== Loans & adjustments =====
+create table loans (id uuid primary key default gen_random_uuid(), employee_id uuid not null references employees(id), principal bigint not null check (principal>0));
+create table loan_installments (id uuid primary key default gen_random_uuid(), loan_id uuid not null references loans(id), due_month text not null, amount bigint not null, paid boolean not null default false);
+create table payroll_adjustments (id uuid primary key default gen_random_uuid(), employee_id uuid not null references employees(id), apply_month text not null, amount bigint not null, reason text not null, approved_by uuid);
+
+-- ===== Payroll =====
+create table payroll_periods (
+  month text primary key, status text not null default 'draft' check (status in ('draft','approved','locked','paid')),
+  rules_snapshot jsonb, approved_by uuid, locked_at timestamptz);
+create table payroll_items (
+  id uuid primary key default gen_random_uuid(), month text not null references payroll_periods(month), employee_id uuid not null references employees(id),
+  gross bigint not null, deductions bigint not null, net bigint not null, nssf_employee bigint not null, nssf_employer bigint not null, tax bigint not null,
+  unique (month, employee_id));
+create table payroll_item_lines (id bigserial primary key, item_id uuid not null references payroll_items(id) on delete cascade, line_type text not null check (line_type in ('earn','ded')), label text not null, amount bigint not null);
+
+-- ===== Audit (append-only) =====
+create table audit_logs (id bigserial primary key, at timestamptz default now(), user_id uuid, table_name text, row_id text, action text, old_row jsonb, new_row jsonb);
+create or replace function audit_trigger() returns trigger language plpgsql security definer set search_path=hrp as $$
+begin
+  insert into audit_logs(user_id, table_name, row_id, action, old_row, new_row)
+  values (auth.uid(), tg_table_name, coalesce((to_jsonb(new)->>'id'),(to_jsonb(old)->>'id')), tg_op,
+          case when tg_op<>'INSERT' then to_jsonb(old) end, case when tg_op<>'DELETE' then to_jsonb(new) end);
+  return coalesce(new, old);
+end $$;
+do $$ declare t text; begin
+  foreach t in array array['employees','employee_allowances','attendance','payroll_periods','payroll_items','payroll_adjustments','loans','loan_installments','payroll_rules'] loop
+    execute format('create trigger trg_audit_%1$s after insert or update or delete on %1$s for each row execute function audit_trigger()', t);
+  end loop; end $$;
+revoke update, delete on audit_logs from public, anon, authenticated;
+
+-- ===== ការពារខែដែលបាន Lock =====
+create or replace function block_locked() returns trigger language plpgsql set search_path=hrp as $$
+declare m text; st text;
+begin
+  if tg_table_name = 'attendance' then m := to_char(coalesce(new.work_date, old.work_date),'YYYY-MM');
+  else m := coalesce(new.month, old.month); end if;
+  select status into st from payroll_periods where month = m;
+  if st in ('locked','paid') then raise exception 'ខែ % ត្រូវបានបិទ (locked) មិនអាចកែបានទេ — ប្រើ adjustment ខែបន្ទាប់', m; end if;
+  return coalesce(new, old);
+end $$;
+create trigger trg_lock_att before insert or update or delete on attendance for each row execute function block_locked();
+create trigger trg_lock_items before insert or update or delete on payroll_items for each row execute function block_locked();
+
+-- ===== RLS =====
+do $$ declare t text; begin
+  foreach t in array array['profiles','departments','shifts','employees','employee_history','employee_allowances','payroll_rules','holidays','exchange_rates','shift_assignments','attendance','loans','loan_installments','payroll_adjustments','payroll_periods','payroll_items','payroll_item_lines','audit_logs'] loop
+    execute format('alter table %I enable row level security', t);
+  end loop; end $$;
+
+-- HR/Admin: បុគ្គលិក, វេន
+create policy emp_read  on employees for select using (app_role() in ('admin','hr','accountant','supervisor'));
+create policy emp_write on employees for all    using (app_role() in ('admin','hr')) with check (app_role() in ('admin','hr'));
+create policy shifts_read  on shifts for select using (auth.uid() is not null);
+create policy shifts_write on shifts for all using (app_role() in ('admin','hr')) with check (app_role() in ('admin','hr'));
+create policy dept_read  on departments for select using (auth.uid() is not null);
+create policy dept_write on departments for all using (app_role() in ('admin','hr')) with check (app_role() in ('admin','hr'));
+-- វត្តមាន: supervisor/hr/admin/accountant (កំណត់ក្រុមតាម supervisor ត្រូវបន្ថែម team_id នៅដំណាក់កាលបន្ទាប់)
+create policy att_read  on attendance for select using (app_role() in ('admin','hr','supervisor','accountant'));
+create policy att_write on attendance for all using (app_role() in ('admin','hr','supervisor')) with check (app_role() in ('admin','hr','supervisor'));
+-- ប្រាក់បៀវត្ស: តែ admin/accountant
+create policy pay_p  on payroll_periods for all using (app_role() in ('admin','accountant')) with check (app_role() in ('admin','accountant'));
+create policy pay_i  on payroll_items   for all using (app_role() in ('admin','accountant')) with check (app_role() in ('admin','accountant'));
+create policy pay_l  on payroll_item_lines for all using (app_role() in ('admin','accountant')) with check (app_role() in ('admin','accountant'));
+create policy pay_a  on payroll_adjustments for all using (app_role() in ('admin','accountant')) with check (app_role() in ('admin','accountant'));
+create policy loans_p on loans for all using (app_role() in ('admin','accountant')) with check (app_role() in ('admin','accountant'));
+create policy loani_p on loan_installments for all using (app_role() in ('admin','accountant')) with check (app_role() in ('admin','accountant'));
+create policy rules_r on payroll_rules for select using (auth.uid() is not null);
+create policy rules_w on payroll_rules for all using (app_role()='admin') with check (app_role()='admin');
+create policy hist_r  on employee_history for select using (app_role() in ('admin','hr','accountant'));
+create policy audit_r on audit_logs for select using (app_role() in ('admin','accountant'));
+create policy prof_r  on profiles for select using (id = auth.uid() or app_role()='admin');
+-- NOTE: ត្រូវបន្ថែម policy សម្រាប់ holidays/exchange_rates/shift_assignments/employee_allowances តាមតម្រូវការ
+-- NOTE: employees មានទិន្នន័យប្រាក់ខែ — supervisor ឃើញ base_salary ដោយ policy ខាងលើ។
+--       ដំណាក់កាលបន្ទាប់៖ បំបែក salary ទៅតារាង employee_pay (admin/accountant ប៉ុណ្ណោះ) ឬប្រើ view ដោយលាក់ជួរ។
+
+-- ===== សិទ្ធិចូលប្រើ schema (RLS នៅតែជាអ្នកសម្រេចជួរដែលឃើញ) =====
+grant usage on schema hrp to authenticated;
+grant select, insert, update, delete on all tables in schema hrp to authenticated;
+revoke update, delete on hrp.audit_logs from authenticated;
+grant usage, select on all sequences in schema hrp to authenticated;
+-- បន្ទាប់ពីរត់ចប់៖ Supabase → Project Settings → API → "Exposed schemas" → បន្ថែម hrp
+-- បន្ទាប់មកបង្កើតអ្នកប្រើ Admin ដំបូង (ជំនួស UUID ដោយ id ពី Authentication → Users)៖
+--   insert into hrp.profiles(id, username, role) values ('<UUID>', 'admin', 'admin');
+
+</script>
+
 <!-- ======================= APP ======================= -->
 <script id="app-code">
 const KEY = 'hrpay_master_v1';
@@ -187,9 +338,9 @@ const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','
 const R = n => Math.round(n).toLocaleString('en-US');
 const uid = p => p + Math.random().toString(36).slice(2,8);
 const PERM = {
-  admin:['emp','shift','att','pay','set','audit'], hr:['emp','shift','att'],
+  admin:['emp','shift','att','pay','set','audit','dev'], hr:['emp','shift','att'],
   supervisor:['att'], accountant:['att','pay','audit']};
-const TABS = {emp:'បុគ្គលិក',shift:'វេន',att:'វត្តមាន & OT',pay:'ប្រាក់បៀវត្ស',set:'ការកំណត់',audit:'កំណត់ហេតុ'};
+const TABS = {emp:'បុគ្គលិក',shift:'វេន',att:'វត្តមាន & OT',pay:'ប្រាក់បៀវត្ស',set:'ការកំណត់',audit:'កំណត់ហេតុ',dev:'ប្រព័ន្ធ/SQL'};
 const can = t => PERM[role].includes(t);
 const canSeeSalary = () => role==='admin' || role==='accountant';
 const shiftOf = id => S.shifts.find(s=>s.id===id);
@@ -200,7 +351,7 @@ function go(t){ tab=t; render(); }
 function render(){
   document.getElementById('roleSel').value = role;
   document.getElementById('nav').innerHTML = PERM[role].map(t=>`<button class="${t===tab?'on':''}" onclick="go('${t}')">${TABS[t]}</button>`).join('');
-  document.getElementById('app').innerHTML = ({emp:vEmp,shift:vShift,att:vAtt,pay:vPay,set:vSet,audit:vAudit})[tab]();
+  document.getElementById('app').innerHTML = ({emp:vEmp,shift:vShift,att:vAtt,pay:vPay,set:vSet,audit:vAudit,dev:vDev})[tab]();
 }
 
 /* ---------- បុគ្គលិក ---------- */
@@ -383,6 +534,45 @@ function vAudit(){
   return `<div class="card"><h2>កំណត់ហេតុ (ចុងក្រោយ ៥០០)</h2><div class="scroll"><table><tr><th>ពេល</th><th>role</th><th>សកម្មភាព</th><th>លម្អិត</th></tr>
   ${S.audit.map(a=>`<tr><td>${a.at.replace('T',' ').slice(0,19)}</td><td>${esc(a.role)}</td><td>${esc(a.action)}</td><td>${esc(a.detail)}</td></tr>`).join('')}</table></div></div>`;
 }
+/* ---------- ប្រព័ន្ធ / SQL / Self-test ---------- */
+function vDev(){
+  return `<div class="card"><h2>SQL សម្រាប់ Supabase</h2>
+  <div class="note">ចម្លង SQL ទៅ Supabase → SQL Editor ហើយចុច Run ម្តងទាំងមូល។ វាបង្កើតក្នុង schema <b>hrp</b> ដាច់ដោយឡែក មិនប៉ះតារាងចាស់ក្នុង public ទេ។ បន្ទាប់មកបន្ថែម <b>hrp</b> ក្នុង Project Settings → API → Exposed schemas។</div>
+  <p><button class="b" onclick="copySql()">ចម្លង SQL</button> <button class="b g" onclick="downloadSql()">ទាញយក schema.sql</button></p>
+  <textarea readonly rows="10" style="width:100%;font-family:monospace;font-size:11px">${esc(document.getElementById('schema-sql').textContent.trim())}</textarea></div>
+  <div class="card"><h2>សាកល្បងម៉ាស៊ីនគណនា (Self-test)</h2>
+  <p><button class="b" onclick="runTests()">ដំណើរការ test</button></p><div id="testOut"></div></div>`;
+}
+function copySql(){ const t=document.getElementById('schema-sql').textContent.trim();
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>alert('បានចម្លង'),()=>alert('ចម្លងមិនបាន សូមជ្រើសអត្ថបទក្នុងប្រអប់ ហើយចម្លងដោយដៃ')); }
+function downloadSql(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([document.getElementById('schema-sql').textContent.trim()],{type:'text/plain'})); a.download='schema.sql'; a.click(); }
+function runTests(){
+  const T={workDays:26,hoursPerDay:8,otStepMin:30,maxOtHoursMonth:40,roundTo:100,dependentDeduction:150000,holidays:['2026-12-29'],
+    otMult:{normal:1.5,night:2,rest:2,holiday:2},otLabels:{normal:'n',night:'y',rest:'r',holiday:'h'},nssf:{empRate:0.02,erRate:0.054,ceiling:1200000},
+    taxBrackets:[{from:0,to:1500000,rate:0},{from:1500000,to:2000000,rate:0.05},{from:2000000,to:8500000,rate:0.10},{from:8500000,to:12500000,rate:0.15},{from:12500000,to:null,rate:0.20}]};
+  const day={start:'07:00',end:'16:00',breakMin:60,night:false}, night={start:'22:00',end:'07:00',breakMin:60,night:true};
+  const E=Engine, base={id:'e',hireDate:'2024-01-01',allowances:[],dependents:0,payMethod:'cash'};
+  const P=(o,recs,adj,loans,ym)=>E.computePayroll({...base,...o},ym||'2026-12',recs||[],day,T,adj||[],loans||[]);
+  const cases=[
+   ['វេនយប់ 22:00-07:00 ឆ្លងអធ្រាត្រ = 540 នាទី',()=>E.spanMinutes('22:00','07:00')===540],
+   ['វេនយប់ធម្មតា → OT 0',()=>E.otFor({date:'2026-12-02',status:'present',in:'22:00',out:'07:00'},night,T).minutes===0],
+   ['វេនយប់ដល់ 08:00 → OT 60 នាទី ប្រភេទយប់',()=>{const o=E.otFor({date:'2026-12-02',status:'present',in:'22:00',out:'08:00'},night,T);return o.minutes===60&&o.type==='night'}],
+   ['OT បង្គត់ចុះតាមជំហាន 30 នាទី (50→30)',()=>E.otFor({date:'2026-12-02',status:'present',in:'07:00',out:'16:50'},day,T).minutes===30],
+   ['ធ្វើការថ្ងៃអាទិត្យ 8 ម៉ោង = OT 480 នាទី',()=>{const o=E.otFor({date:'2026-12-06',status:'present',in:'07:00',out:'16:00'},day,T);return o.type==='rest'&&o.minutes===480}],
+   ['ថ្ងៃបុណ្យ',()=>E.dayType('2026-12-29',day,T)==='holiday'],
+   ['វេនយប់ចាប់ផ្តើមថ្ងៃសៅរ៍ មិនមែនថ្ងៃអាទិត្យ',()=>E.dayType('2026-12-05',night,T)==='night'],
+   ['ពន្ធ 2,826,000 = 107,600',()=>E.taxFor(2826000,T.taxBrackets)===107600],
+   ['ប្រាក់ខែ A: OT ធម្មតា 4ម៉ោង + អាទិត្យ 8ម៉ោង → សុទ្ធ 1,259,200',()=>{const r=P({baseSalary:1040000,allowances:[{name:'m',amount:130000,taxable:false}]},[{date:'2026-12-02',status:'present',in:'07:00',out:'20:00',otApproved:true},{date:'2026-12-06',status:'present',in:'07:00',out:'16:00',otApproved:true}]);return r.gross===1280000&&r.nssfEmp===20800&&r.tax===0&&r.net===1259200}],
+   ['OT មិនទាន់អនុម័ត មិនចូលប្រាក់ខែ',()=>P({baseSalary:1040000},[{date:'2026-12-06',status:'present',in:'07:00',out:'16:00',otApproved:false}]).gross===1040000],
+   ['ប្រាក់ខែ B: 3,000,000 + អ្នកពឹងផ្អែក 1 → សុទ្ធ 2,868,400',()=>{const r=P({baseSalary:3000000,dependents:1});return r.tax===107600&&r.net===2868400}],
+   ['pro-rata ចូល 16 វិច្ឆិកា = 15/30 ថ្ងៃ',()=>P({baseSalary:1040000,hireDate:'2026-11-16'},[],[],[],'2026-11').lines[0].amount===520000],
+   ['កម្ចី 100,000 ត្រូវបានកាត់',()=>P({baseSalary:1040000},[],[],[{amount:100000}]).net===1040000-20800-100000],
+   ['អវត្តមាន 2 ថ្ងៃត្រូវបានកាត់',()=>P({baseSalary:1040000},[{date:'2026-12-01',status:'absent'},{date:'2026-12-02',status:'leave_unpaid'}]).net===1040000-20800-80000],
+   ['ប្រាក់សុទ្ធអវិជ្ជមាន → មានព្រមាន',()=>{const r=P({baseSalary:1040000},[],[],[{amount:2000000}]);return r.net<0&&r.warnings.length>0}]];
+  let pass=0; const out=cases.map(([n,f])=>{let ok=false;try{ok=!!f()}catch(e){} if(ok)pass++; return `<tr><td>${ok?'✅':'❌'}</td><td>${esc(n)}</td></tr>`}).join('');
+  document.getElementById('testOut').innerHTML=`<p><b>${pass}/${cases.length} ជាប់</b></p><table>${out}</table>`;
+}
+
 render();
 </script>
 </body>
