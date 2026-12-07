@@ -69,7 +69,7 @@ button.b:disabled{opacity:.4;cursor:not-allowed}
 .grid td.c{cursor:pointer}
 .grid td.c:hover{outline:2px solid var(--pri)}
 .grid .sun{background:#fff7ed}
-.c-P{background:#dcfce7;color:var(--ok);font-weight:600}.c-A{background:#fee2e2;color:var(--bad);font-weight:600}.c-L{background:#dbeafe;color:var(--pri2);font-weight:600}.c-U{background:#fef3c7;color:var(--warn);font-weight:600}
+.c-R{background:#fef3c7;color:var(--warn);font-weight:600}.c-P{background:#dcfce7;color:var(--ok);font-weight:600}.c-A{background:#fee2e2;color:var(--bad);font-weight:600}.c-L{background:#dbeafe;color:var(--pri2);font-weight:600}.c-U{background:#fef3c7;color:var(--warn);font-weight:600}
 .ot{font-size:9px;color:#7c3aed;vertical-align:super}
 .mback{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto}
 .mbox{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:760px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
@@ -96,9 +96,7 @@ svg text{font-family:'Noto Sans Khmer',system-ui,sans-serif}
       <button class="b g" id="menuBtn" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
       <h1 id="title"></h1>
       <label>ខែ <input type="month" id="monthSel" onchange="month=this.value;render()"></label>
-      <label>តួនាទី <select id="roleSel" onchange="setRole(this.value)">
-        <option value="admin">Admin</option><option value="hr">HR</option>
-        <option value="supervisor">Supervisor</option><option value="accountant">Accountant</option></select></label>
+      <span id="saveBadge" class="tag"></span><div id="userBox" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"></div>
     </div>
     <main id="app"></main>
   </div>
@@ -270,7 +268,153 @@ const Engine = (() => {
     if (Math.round(rounding)>0) add('6190',rounding,0); else if (Math.round(rounding)<0) add('6190',0,-rounding);
     return L;
   }
-  return {spanMinutes, dayType, otFor, lateMinutes, taxFor, computePayroll, daysInMonth, parseDate, fmtDate, parseCSV, parseDT, groupPunches, buildJournal, ACCT, hhmm, toMin};
+  /* ---------- SHA-256 (sync, សម្រាប់ hash ពាក្យសម្ងាត់) ---------- */
+  const K256=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  function sha256(str){
+    const b=new TextEncoder().encode(str), l=b.length, n=((l+9+63)>>6)<<6, m=new Uint8Array(n); m.set(b); m[l]=0x80;
+    const dv=new DataView(m.buffer); dv.setUint32(n-4,(l*8)>>>0); dv.setUint32(n-8,Math.floor(l*8/4294967296));
+    let h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]; const w=new Uint32Array(64);
+    for(let i=0;i<n;i+=64){
+      for(let t=0;t<16;t++) w[t]=dv.getUint32(i+t*4);
+      for(let t=16;t<64;t++){ const x=w[t-15],y=w[t-2]; const s0=((x>>>7)|(x<<25))^((x>>>18)|(x<<14))^(x>>>3); const s1=((y>>>17)|(y<<15))^((y>>>19)|(y<<13))^(y>>>10); w[t]=(w[t-16]+s0+w[t-7]+s1)>>>0; }
+      let [a,b2,c,d,e,f,g,hh]=h;
+      for(let t=0;t<64;t++){
+        const S1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7)), ch=(e&f)^(~e&g), t1=(hh+S1+ch+K256[t]+w[t])>>>0;
+        const S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10)), mj=(a&b2)^(a&c)^(b2&c), t2=(S0+mj)>>>0;
+        hh=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b2;b2=a;a=(t1+t2)>>>0;
+      }
+      h=[h[0]+a,h[1]+b2,h[2]+c,h[3]+d,h[4]+e,h[5]+f,h[6]+g,h[7]+hh].map(x=>x>>>0);
+    }
+    return h.map(x=>x.toString(16).padStart(8,'0')).join('');
+  }
+  // hash ពាក្យសម្ងាត់ជាមួយ salt និង iteration (ការពារ client-side ប៉ុណ្ណោះ)
+  function hashPw(pw,salt){ let x=sha256(salt+':'+pw); for(let i=0;i<4000;i++) x=sha256(x+salt+pw); return x; }
+
+  /* ---------- ការបែងចែកក្រដាសប្រាក់ (ចំនួនសន្លឹកតិចបំផុត — DP) ---------- */
+  function makeBreaker(denoms){
+    const ds=[...new Set(denoms)].filter(x=>x>0).sort((a,b)=>b-a);
+    if(!ds.length) return amount=>({notes:{},rest:Math.max(0,Math.round(amount)),count:0});
+    const g=(a,b)=>b?g(b,a%b):a, unit=ds.reduce(g,0), u=ds.map(d=>d/unit); const min=[0], pick=[0];
+    const extend=n=>{ for(let i=min.length;i<=n;i++){ let best=Infinity,bc=0; for(const c of u){ if(c<=i&&min[i-c]+1<best){best=min[i-c]+1;bc=c;} } min.push(best); pick.push(bc); } };
+    return amount=>{
+      amount=Math.max(0,Math.round(amount)); let n=Math.floor(amount/unit); extend(n);
+      while(n>0&&!isFinite(min[n])) n--;
+      const notes={}; let k=n; while(k>0){ const c=pick[k], d=c*unit; notes[d]=(notes[d]||0)+1; k-=c; }
+      return {notes, rest:amount-n*unit, count:Object.values(notes).reduce((s,x)=>s+x,0)};
+    };
+  }
+  // បែងប្រាក់សុទ្ធ (រៀល) ជា USD ចំនួនគត់ + រៀលដែលនៅសល់
+  function splitCurrency(net,rate,mode){
+    net=Math.round(net); if(net<=0) return {usd:0,khr:0};
+    if(mode==='usdkhr'&&rate>0){ const usd=Math.floor(net/rate); return {usd,khr:net-usd*rate}; }
+    return {usd:0,khr:net};
+  }
+
+  /* ---------- Excel (.xlsx) សរសេរ/អាន ដោយគ្មាន library ---------- */
+  const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+  const crc32=u8=>{let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRCT[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+  const u16=v=>[v&255,(v>>8)&255], u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];
+  function zipStore(files){
+    const enc=new TextEncoder(), chunks=[], cds=[]; let off=0;
+    for(const f of files){
+      const nm=enc.encode(f.name), data=enc.encode(f.text), crc=crc32(data), sz=data.length;
+      const lh=new Uint8Array([0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(sz),...u32(sz),...u16(nm.length),...u16(0)]);
+      chunks.push(lh,nm,data); cds.push({nm,crc,sz,off}); off+=lh.length+nm.length+sz;
+    }
+    const cdStart=off;
+    for(const c of cds){
+      const h=new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c.crc),...u32(c.sz),...u32(c.sz),...u16(c.nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(c.off)]);
+      chunks.push(h,c.nm); off+=h.length+c.nm.length;
+    }
+    chunks.push(new Uint8Array([0x50,0x4b,5,6,...u16(0),...u16(0),...u16(cds.length),...u16(cds.length),...u32(off-cdStart),...u32(cdStart),...u16(0)]));
+    return new Blob(chunks,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  }
+  const xmlEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+  const colL=i=>{ let s=''; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; };
+  // rows: array of arrays (number → ជាលេខ, string → ជាអក្សរ មិនដែលជា formula)
+  function xlsxBlob(sheetName, rows, opt){
+    opt=opt||{}; const bold=new Set(opt.boldRows||[]); const widths=[];
+    rows.forEach(r=>r.forEach((v,i)=>{ const len=String(v??'').length; widths[i]=Math.max(widths[i]||8,Math.min(46,len*1.25+2)); }));
+    let sd='';
+    rows.forEach((r,ri)=>{ sd+=`<row r="${ri+1}">`;
+      r.forEach((v,ci)=>{ if(v===''||v==null) return; const ref=colL(ci)+(ri+1), b=bold.has(ri);
+        if(typeof v==='number'&&isFinite(v)) sd+=`<c r="${ref}" s="${(Number.isInteger(v)?2:4)+(b?1:0)}"><v>${v}</v></c>`;
+        else sd+=`<c r="${ref}" s="${b?1:0}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`; });
+      sd+='</row>'; });
+    const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${NS}"><sheetViews><sheetView workbookViewId="0"/></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w.toFixed(1)}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData></worksheet>`;
+    const xf=(fmt,b)=>`<xf numFmtId="${fmt}" fontId="${b?1:0}" fillId="${b?2:0}" borderId="0" xfId="0" applyNumberFormat="1"${b?' applyFont="1" applyFill="1"':''}/>`;
+    const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EDF6"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6">${xf(0,0)}${xf(0,1)}${xf(3,0)}${xf(3,1)}${xf(4,0)}${xf(4,1)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+    const nm=xmlEsc(String(sheetName||'Sheet1').replace(/[\[\]:*?\/\\]/g,' ').slice(0,31)||'Sheet1');
+    return zipStore([
+      {name:'[Content_Types].xml',text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`},
+      {name:'_rels/.rels',text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+      {name:'xl/workbook.xml',text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${nm}" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+      {name:'xl/_rels/workbook.xml.rels',text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+      {name:'xl/styles.xml',text:styles},{name:'xl/worksheets/sheet1.xml',text:sheet}]);
+  }
+  async function inflateRaw(u8){ const s=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return new Uint8Array(await new Response(s).arrayBuffer()); }
+  async function unzip(buf){
+    const u8=new Uint8Array(buf), dv=new DataView(buf); let e=u8.length-22;
+    while(e>=0&&dv.getUint32(e,true)!==0x06054b50) e--;
+    if(e<0) throw new Error('មិនមែនឯកសារ .xlsx (ប្រសិនបើជា .xls សូម Save As → .xlsx)');
+    const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); const ent={};
+    for(let i=0;i<n;i++){
+      if(dv.getUint32(p,true)!==0x02014b50) break;
+      const method=dv.getUint16(p+10,true), csz=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), el=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), lo=dv.getUint32(p+42,true);
+      ent[new TextDecoder().decode(u8.subarray(p+46,p+46+nl))]={method,csz,lo}; p+=46+nl+el+cl;
+    }
+    return {get: async name=>{ const f=ent[name]; if(!f) return null; const nl=dv.getUint16(f.lo+26,true), el=dv.getUint16(f.lo+28,true);
+      const d=u8.subarray(f.lo+30+nl+el,f.lo+30+nl+el+f.csz); return new TextDecoder().decode(f.method===0?d:await inflateRaw(d)); }};
+  }
+  function serialToStr(n){ const ms=Math.round((n-25569)*1440)*60000, d=new Date(ms), p=x=>String(x).padStart(2,'0');
+    const date=`${d.getUTCFullYear()}-${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())}`; return (n-Math.floor(n))>1e-9?`${date} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`:date; }
+  async function readXlsx(buf){
+    const z=await unzip(buf), DP=new DOMParser(), xml=async n=>{ const t=await z.get(n); return t?DP.parseFromString(t,'application/xml'):null; };
+    const ss=[]; const sx=await xml('xl/sharedStrings.xml'); if(sx) for(const si of sx.getElementsByTagName('si')) ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
+    const dateXf=new Set(), st=await xml('xl/styles.xml');
+    if(st){ const custom={}; for(const nf of st.getElementsByTagName('numFmt')) custom[nf.getAttribute('numFmtId')]=nf.getAttribute('formatCode')||'';
+      const xfs=st.getElementsByTagName('cellXfs')[0];
+      if(xfs) [...xfs.getElementsByTagName('xf')].forEach((x,i)=>{ const id=+x.getAttribute('numFmtId'); const cf=(custom[id]||'').replace(/"[^"]*"|\[[^\]]*\]/g,'');
+        if((id>=14&&id<=22)||(id>=45&&id<=47)||(cf&&/[dmyh]/i.test(cf)&&!/[#0]/.test(cf))) dateXf.add(i); }); }
+    let path='xl/worksheets/sheet1.xml'; const wb=await xml('xl/workbook.xml'), rel=await xml('xl/_rels/workbook.xml.rels');
+    if(wb&&rel){ const sh=wb.getElementsByTagName('sheet')[0]; if(sh){ const rid=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+      for(const r of rel.getElementsByTagName('Relationship')) if(r.getAttribute('Id')===rid){ const t=r.getAttribute('Target'); path=t.startsWith('/')?t.slice(1):'xl/'+t; } } }
+    const sd=await xml(path); if(!sd) throw new Error('រកមិនឃើញសន្លឹកទិន្នន័យ');
+    const colIdx=ref=>{ let n=0; for(const ch of ref.replace(/\d+/g,'')) n=n*26+ch.charCodeAt(0)-64; return n-1; }, rows=[];
+    for(const r of sd.getElementsByTagName('row')){
+      const row=[];
+      for(const c of r.getElementsByTagName('c')){
+        const ci=colIdx(c.getAttribute('r')||''), t=c.getAttribute('t'), s=+c.getAttribute('s')||0, v=c.getElementsByTagName('v')[0]; let val='';
+        if(t==='s'&&v) val=ss[+v.textContent]||''; else if(t==='inlineStr') val=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');
+        else if(v){ val=v.textContent; if(t!=='str'&&t!=='b'&&t!=='e'&&dateXf.has(s)&&isFinite(+val)) val=serialToStr(+val); }
+        row[ci]=String(val).trim();
+      }
+      for(let i=0;i<row.length;i++) if(row[i]===undefined) row[i]='';
+      rows.push(row);
+    }
+    return rows.filter(r=>r.some(x=>x!==''));
+  }
+  // PDF (អក្សរ) → តារាង ដោយ pdf.js (ផ្ទុកពី CDN ពេលត្រូវការ)
+  async function readPdf(buf){
+    if(!window.pdfjsLib){
+      await new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; s.onload=res; s.onerror=()=>rej(new Error('ផ្ទុកកម្មវិធីអាន PDF មិនបាន (ត្រូវការអ៊ីនធឺណិត) — សូមចម្លងតារាងពី PDF ទៅបិទភ្ជាប់ ឬប្រើ Excel/CSV')); document.head.appendChild(s); });
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+    const pdf=await window.pdfjsLib.getDocument({data:buf}).promise, rows=[];
+    for(let p=1;p<=pdf.numPages;p++){
+      const tc=await (await pdf.getPage(p)).getTextContent();
+      const items=tc.items.filter(i=>i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width})).sort((a,b)=>b.y-a.y||a.x-b.x), lines=[];
+      for(const it of items){ const L=lines.find(l=>Math.abs(l.y-it.y)<=3); if(L) L.items.push(it); else lines.push({y:it.y,items:[it]}); }
+      for(const L of lines){ L.items.sort((a,b)=>a.x-b.x); const cells=[]; let cur=null;
+        for(const it of L.items){ if(cur&&it.x-(cur.x+cur.w)<=5){ cur.s+=' '+it.s; cur.w=it.x+it.w-cur.x; } else { cur={s:it.s,x:it.x,w:it.w}; cells.push(cur); } }
+        rows.push(cells.map(c=>c.s.trim())); }
+    }
+    if(!rows.length) throw new Error('PDF នេះគ្មានអក្សរ (ប្រហែលជារូបភាព scan) — សូមប្រើ Excel/CSV');
+    return rows;
+  }
+
+  return {spanMinutes, dayType, otFor, lateMinutes, taxFor, computePayroll, daysInMonth, parseDate, fmtDate, parseCSV, parseDT, groupPunches, buildJournal, ACCT, hhmm, toMin, sha256, hashPw, makeBreaker, splitCurrency, xlsxBlob, readXlsx, readPdf, crc32};
 })();
 </script>
 
@@ -438,18 +582,36 @@ const baseSettings = () => ({
   otLabels:{normal:'ធម្មតា', night:'យប់', rest:'ថ្ងៃអាទិត្យ', holiday:'ថ្ងៃបុណ្យ'},
   nssf:{empRate:0.02, erRate:0.054, ceiling:1200000},
   taxBrackets:[{from:0,to:1500000,rate:0},{from:1500000,to:2000000,rate:0.05},{from:2000000,to:8500000,rate:0.10},{from:8500000,to:12500000,rate:0.15},{from:12500000,to:null,rate:0.20}],
-  holidays:[], exchangeRate:4100, dueDays:{nssf:15,tax:20}
+  holidays:[], exchangeRate:4100, dueDays:{nssf:15,tax:20}, payMode:'khr',
+  denomKHR:[100000,50000,20000,10000,5000,2000,1000,500,100].map(v=>({v,on:true})), denomUSD:[100,50,20,10,5,1].map(v=>({v,on:true})),
+  security:{idleMin:30,maxFails:5,lockMin:15,minPwLen:8}
 });
 const emptyData = () => ({settings:baseSettings(), shifts:[
   {id:'s1',name:'ព្រឹក',start:'07:00',end:'16:00',breakMin:60,night:false},
   {id:'s2',name:'ល្ងាច',start:'15:00',end:'24:00',breakMin:60,night:false},
   {id:'s3',name:'យប់',start:'22:00',end:'07:00',breakMin:60,night:true}],
-  employees:[], attendance:[], loans:[], adjustments:[], periods:{}, journal:[], liabs:[], audit:[], history:[], demo:false});
-let S = (()=>{ try{ const d=JSON.parse(localStorage.getItem(KEY)); if(d) return d; }catch(e){} return null; })();
+  employees:[], attendance:[], loans:[], adjustments:[], periods:{}, journal:[], liabs:[], audit:[], history:[], demo:false, users:[], lists:{}, meta:{created:new Date().toISOString(),lastBackup:null}, errlog:[]});
+let S=null, me=null, viewAs='';
 let role='admin', tab='dash', month=new Date().toISOString().slice(0,7);
-let UI={attView:'grid',acctView:'journal',empQ:'',empDept:'',empSt:'active',rep:'paydept',tmpImp:null,tmpAtt:null};
-const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} };
-const log=(a,d)=>{ S.audit.unshift({at:new Date().toISOString(),role,action:a,detail:d}); S.audit=S.audit.slice(0,500); save(); };
+let UI={attView:'grid',acctView:'journal',payView:'main',setView:'rates',empQ:'',empDept:'',empSt:'active',rep:'paydept',tmpImp:null,tmpAtt:null,cashAll:false,logQ:'',logUser:'',logFrom:'',logTo:''};
+
+/* ---------- ការរក្សាទុក: IndexedDB (ធំជាង localStorage ~5MB ដែលនឹងពេញក្នុង ២–៣ ខែ) ---------- */
+const DBN='hrpay_db', STORE='kv';
+const idb=()=>new Promise((res,rej)=>{ const r=indexedDB.open(DBN,1); r.onupgradeneeded=()=>r.result.createObjectStore(STORE); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
+const idbGet=async k=>{ const d=await idb(); return new Promise((res,rej)=>{ const q=d.transaction(STORE).objectStore(STORE).get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); };
+const idbSet=async(k,v)=>{ const d=await idb(); return new Promise((res,rej)=>{ const t=d.transaction(STORE,'readwrite'); t.objectStore(STORE).put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); }); };
+let saveT=null, saveState='saved', lastSaved=null;
+const badge=()=>{ const b=document.getElementById('saveBadge'); if(!b) return; b.className='tag '+({saved:'ok',saving:'warn',error:'bad','saved-ls':'warn'}[saveState]); b.textContent={saved:'✓ រក្សាទុករួច',saving:'… កំពុងរក្សាទុក',error:'⚠ រក្សាទុកមិនបាន','saved-ls':'✓ (បម្រុង localStorage)'}[saveState]; };
+const save=()=>{ saveState='saving'; badge(); clearTimeout(saveT); saveT=setTimeout(flush,250); };
+async function flush(){ saveT=null; if(!S) return;
+  try{ await idbSet(KEY,S); saveState='saved'; lastSaved=Date.now(); }
+  catch(e){ try{ localStorage.setItem(KEY,JSON.stringify(S)); saveState='saved-ls'; }catch(_){ saveState='error'; } }
+  badge(); }
+addEventListener('visibilitychange',()=>{ if(document.hidden&&saveT){ clearTimeout(saveT); flush(); } });
+addEventListener('beforeunload',()=>{ if(saveT){ clearTimeout(saveT); flush(); } });
+addEventListener('error',e=>{ if(S){ (S.errlog=S.errlog||[]).unshift({at:new Date().toISOString(),msg:String(e.message||e).slice(0,300)}); S.errlog=S.errlog.slice(0,100); } });
+const log=(a,d)=>{ if(!S) return; S.audit.unshift({at:new Date().toISOString(),user:me?.username||'system',role:me?.role||'system',action:a,detail:d}); S.audit=S.audit.slice(0,5000); save(); };
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const R=n=>Math.round(n).toLocaleString('en-US');
 const uid=p=>p+Math.random().toString(36).slice(2,9);
@@ -466,7 +628,7 @@ const canEditAtt=()=>['admin','hr','supervisor'].includes(role);
 const canFin=()=>role==='admin'||role==='accountant';
 const canApproveOT=()=>role==='admin'||role==='supervisor';
 const download=(name,text,type)=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'})); a.download=name; a.click(); };
-const csvText=rows=>'﻿'+rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+const csvText=rows=>'﻿'+rows.map(r=>r.map(c=>`"${String(csvSafe(c)??'').replace(/"/g,'""')}"`).join(',')).join('\n');
 const modal=h=>{ document.getElementById('modal').innerHTML=`<div class="mback" onclick="if(event.target===this)closeModal()"><div class="mbox">${h}</div></div>`; };
 const closeModal=()=>{ document.getElementById('modal').innerHTML=''; };
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
@@ -489,6 +651,7 @@ function runPayroll(ym){ const p=S.periods[ym]; if(p&&p.status!=='draft') return
 function nextMonthDate(ym,day){ const [y,m]=ym.split('-').map(Number); const d=new Date(y,m,day); return Engine.fmtDate(d); }
 function setPeriodStatus(ym,next){
   const p=S.periods[ym]; if(!p) return 'មិនទាន់មាន Draft';
+  if(next==='approved'&&S.attendance.some(a=>a.review&&a.date.startsWith(ym))) return 'មានវត្តមានខ្វះម៉ោងចូល/ចេញ (⚠) ត្រូវពិនិត្យ/កែជាមុន';
   if(next==='approved'&&p.items.some(i=>i.net<0)) return 'មានប្រាក់សុទ្ធអវិជ្ជមាន សូមដោះស្រាយមុន';
   if(next==='locked'){
     p.rules=JSON.parse(JSON.stringify(S.settings));
@@ -537,9 +700,11 @@ const short=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(0)+'K':Strin
 
 /* ========== Shell ========== */
 function render(){
-  if(!S){ renderWelcome(); return; }
+  const _side=document.getElementById('side'), _ub=document.getElementById('userBox');
+  if(!S||!S.users.length||!me){ _side.innerHTML=''; _ub.innerHTML=''; document.getElementById('title').textContent='HR · Payroll'; if(!S) renderWelcome(); else if(!S.users.length) renderSetup(); else renderLogin(); return; }
+  role=viewAs||me.role; userBox(); badge();
   if(!can(tab)) tab=PERM[role][0];
-  document.getElementById('roleSel').value=role; document.getElementById('monthSel').value=month;
+  document.getElementById('monthSel').value=month;
   const pend=pendingOT(month).length;
   document.getElementById('side').innerHTML=`<div class="brand"><i>🏭</i><div>HR · Payroll<small>${esc(S.settings.company)}</small></div></div>`+
    NAV.map(([g,items])=>{ const vis=items.filter(i=>can(i[0])); return vis.length?`<div class="grp">${g}</div>`+vis.map(([k,ic,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')"><span>${ic}</span>${l}${k==='ot'&&pend?`<span class="badge">${pend}</span>`:''}</button>`).join(''):''; }).join('')+
@@ -550,20 +715,88 @@ function render(){
   document.getElementById('side').classList.remove('open');
 }
 const go=t=>{ tab=t; render(); window.scrollTo(0,0); };
-const setRole=r=>{ role=r; if(!can(tab)) tab=PERM[r][0]; render(); };
-function renderWelcome(){
-  document.getElementById('side').innerHTML='';
-  document.getElementById('app').innerHTML=`<div class="card" style="max-width:640px;margin:40px auto;text-align:center"><h2 style="justify-content:center;font-size:20px">🏭 ស្វាគមន៍</h2>
-  <p>ជ្រើសរើសរបៀបចាប់ផ្តើម៖</p>
-  <p><button class="b" onclick="startDemo()">ចាប់ផ្តើមជាមួយទិន្នន័យសាកល្បង (១៤ នាក់ + ៣ ខែ)</button></p>
-  <p><button class="b g" onclick="startEmpty()">ចាប់ផ្តើមទទេ</button></p></div>`;
+/* ========== ការចូលប្រើ និងអ្នកប្រើប្រាស់ (ក្នុង browser នេះប៉ុណ្ណោះ) ========== */
+const defaultLists=()=>({depts:['ដេរ','កាត់','វេចខ្ចប់','QC','ឃ្លាំង','រដ្ឋបាល'],positions:['កម្មករ','ជាងដេរ','ជាងកាត់','អ្នកត្រួតពិនិត្យ','ប្រធានក្រុម','បេឡា','HR'],contracts:['CDD','UDC','សាកល្បង'],banks:['ABA','Wing','ACLEDA','Canadia','Sathapana'],allowTypes:[{name:'ម្ហូប',amount:130000,taxable:false},{name:'ធ្វើដំណើរ',amount:100000,taxable:true},{name:'ការងារយប់',amount:50000,taxable:true},{name:'វត្តមាន',amount:40000,taxable:true}]});
+function ensureShape(d){
+  d.users=d.users||[]; d.lists=Object.assign(defaultLists(),d.lists||{}); d.meta=d.meta||{created:new Date().toISOString(),lastBackup:null}; d.errlog=d.errlog||[];
+  const base=baseSettings(); for(const k of Object.keys(base)) if(d.settings[k]===undefined) d.settings[k]=base[k];
+  for(const k of Object.keys(base.security)) if(d.settings.security[k]===undefined) d.settings.security[k]=base.security[k];
+  d.audit=d.audit||[]; d.journal=d.journal||[]; d.liabs=d.liabs||[]; d.history=d.history||[]; return d;
 }
-function startEmpty(){ S=emptyData(); save(); render(); }
-function startDemo(){ S=emptyData(); loadDemo(); save(); render(); }
+const newSalt=()=>Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(16).padStart(2,'0')).join('');
+function makeUser(username,name,roleName,pw,extra){ const salt=Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(16).padStart(2,'0')).join('');
+  return Object.assign({id:uid('u'),username,name,role:roleName,active:true,salt,hash:Engine.hashPw(pw,salt),created:new Date().toISOString(),lastLogin:null,fails:0,lockUntil:0},extra||{}); }
+const pwOK=(u,pw)=>Engine.hashPw(pw,u.salt)===u.hash;
+function sessionUser(){ try{ const s=JSON.parse(sessionStorage.getItem('hrp_sess')||'null'); if(s&&S){ if(Date.now()-s.ts>S.settings.security.idleMin*60000) return null; const u=S.users.find(x=>x.id===s.uid&&x.active); if(u) return u; } }catch(e){} return null; }
+function startSession(u){ sessionStorage.setItem('hrp_sess',JSON.stringify({uid:u.id,ts:Date.now()})); me=u; viewAs=''; role=u.role; }
+function touch(){ try{ const s=JSON.parse(sessionStorage.getItem('hrp_sess')||'null'); if(s&&Date.now()-s.ts<S.settings.security.idleMin*60000){ s.ts=Date.now(); sessionStorage.setItem('hrp_sess',JSON.stringify(s)); } }catch(e){} }
+let lastTouch=0; ['click','keydown','mousemove','touchstart'].forEach(ev=>addEventListener(ev,()=>{ const n=Date.now(); if(n-lastTouch>10000){ lastTouch=n; touch(); } }));
+setInterval(()=>{ if(S&&me&&!sessionUser()){ me=null; alert('ផុតម៉ោងអសកម្ម — សូមចូលម្តងទៀត'); render(); } },30000);
+function logout(){ log('ចាកចេញ',''); sessionStorage.removeItem('hrp_sess'); me=null; render(); }
+function doLogin(){
+  const un=val('lg_u').trim().toLowerCase(), pw=document.getElementById('lg_p').value; const u=S.users.find(x=>x.username.toLowerCase()===un); const sec=S.settings.security;
+  const fail=m=>{ document.getElementById('lg_err').textContent=m; };
+  if(!u){ log('ចូលបរាជ័យ','username មិនមាន: '+un.slice(0,30)); return fail('ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ'); }
+  if(!u.active) return fail('គណនីនេះត្រូវបានបិទ');
+  if(u.lockUntil>Date.now()) return fail(`គណនីត្រូវបានចាក់សោ — សាកល្បងម្តងទៀតក្រោយ ${Math.ceil((u.lockUntil-Date.now())/60000)} នាទី (ឬឱ្យ Admin ដោះសោ)`);
+  if(!pwOK(u,pw)){ u.fails=(u.fails||0)+1; if(u.fails>=sec.maxFails){ u.lockUntil=Date.now()+sec.lockMin*60000; u.fails=0; log('ចាក់សោគណនី',u.username); } else log('ចូលបរាជ័យ',u.username); save(); return fail('ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ'); }
+  u.fails=0; u.lockUntil=0; u.lastLogin=new Date().toISOString(); startSession(u); log('ចូលប្រព័ន្ធ',''); tab=PERM[u.role][0]; save(); render();
+}
+function doSetup(){
+  const un=val('su_u').trim().toLowerCase(), nm=val('su_n').trim(), p1=document.getElementById('su_p').value, p2=document.getElementById('su_p2').value, err=document.getElementById('lg_err');
+  if(!/^[a-z0-9._-]{3,30}$/.test(un)) return err.textContent='username ត្រូវមាន ៣–៣០ តួ (a-z, 0-9, . _ -)';
+  if(!nm) return err.textContent='សូមបញ្ចូលឈ្មោះ'; if(p1.length<S.settings.security.minPwLen) return err.textContent=`ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ${S.settings.security.minPwLen} តួ`;
+  if(p1!==p2) return err.textContent='ពាក្យសម្ងាត់មិនដូចគ្នា';
+  const u=makeUser(un,nm,'admin',p1); S.users.push(u); startSession(u); log('បង្កើត Admin ដំបូង',un); save(); render();
+}
+function renderWelcome(){
+  document.getElementById('app').innerHTML=`<div class="card" style="max-width:640px;margin:40px auto;text-align:center"><h2 style="justify-content:center;font-size:20px">🏭 ស្វាគមន៍</h2><p>ជ្រើសរើសរបៀបចាប់ផ្តើម៖</p>
+  <p><button class="b" onclick="startDemo()">ចាប់ផ្តើមជាមួយទិន្នន័យសាកល្បង (បុគ្គលិក ១៤ នាក់ + ៣ ខែ)</button></p><p><button class="b g" onclick="startEmpty()">ចាប់ផ្តើមទទេ (ប្រើពិត)</button></p>
+  <p style="font-size:12px;color:var(--mute)">ទិន្នន័យរក្សាក្នុង browser នេះ (IndexedDB)។ សូមបម្រុងទុកជាប្រចាំ។</p></div>`;
+}
+function renderSetup(){
+  document.getElementById('app').innerHTML=`<div class="card" style="max-width:460px;margin:40px auto"><h2>បង្កើតគណនី Admin ដំបូង</h2><div class="f" style="grid-template-columns:1fr">
+  <label>Username<input id="su_u" autocomplete="off"></label><label>ឈ្មោះពេញ<input id="su_n"></label><label>ពាក្យសម្ងាត់ (≥ ${S.settings.security.minPwLen} តួ)<input type="password" id="su_p"></label><label>បញ្ជាក់ពាក្យសម្ងាត់<input type="password" id="su_p2"></label></div>
+  <p id="lg_err" style="color:var(--bad);min-height:20px"></p><button class="b" onclick="doSetup()">បង្កើត និងចូល</button></div>`;
+}
+function renderLogin(){
+  document.getElementById('app').innerHTML=`<div class="card" style="max-width:400px;margin:60px auto"><h2>🔐 ចូលប្រព័ន្ធ — ${esc(S.settings.company)}</h2><div class="f" style="grid-template-columns:1fr">
+  <label>Username<input id="lg_u" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('lg_p').focus()"></label>
+  <label>ពាក្យសម្ងាត់<input type="password" id="lg_p" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></label></div>
+  <p id="lg_err" style="color:var(--bad);min-height:20px"></p><button class="b" onclick="doLogin()">ចូល</button>
+  ${S.demo?'<div class="note" style="margin-top:14px"><b>ទិន្នន័យសាកល្បង៖</b> admin / hr / supervisor / accountant — ពាក្យសម្ងាត់ <b>demo1234</b></div>':''}</div>`;
+}
+function startEmpty(){ S=ensureShape(emptyData()); me=null; save(); render(); }
+function startDemo(){ S=ensureShape(emptyData()); loadDemo(); const u=S.users.find(x=>x.username==='admin'); startSession(u); save(); render(); }
+function pwForm(id){ const u=S.users.find(x=>x.id===id); const self=u.id===me.id;
+  modal(`<h3>${self?'ប្តូរពាក្យសម្ងាត់':'កំណត់ពាក្យសម្ងាត់ថ្មី — '+esc(u.username)}</h3><div class="f" style="grid-template-columns:1fr">${self?'<label>ពាក្យសម្ងាត់បច្ចុប្បន្ន<input type="password" id="pw_o"></label>':''}<label>ពាក្យសម្ងាត់ថ្មី (≥ ${S.settings.security.minPwLen} តួ)<input type="password" id="pw_1"></label><label>បញ្ជាក់<input type="password" id="pw_2"></label></div>
+  <p id="pw_err" style="color:var(--bad)"></p><p><button class="b" onclick="savePw('${id}')">រក្សាទុក</button> <button class="b g" onclick="closeModal()">បោះបង់</button></p>`); }
+function savePw(id){ const u=S.users.find(x=>x.id===id), self=u.id===me.id, e=document.getElementById('pw_err'), p1=document.getElementById('pw_1').value, p2=document.getElementById('pw_2').value;
+  if(self&&!pwOK(u,document.getElementById('pw_o').value)) return e.textContent='ពាក្យសម្ងាត់បច្ចុប្បន្នមិនត្រឹមត្រូវ';
+  if(p1.length<S.settings.security.minPwLen) return e.textContent=`ត្រូវមានយ៉ាងតិច ${S.settings.security.minPwLen} តួ`; if(p1!==p2) return e.textContent='មិនដូចគ្នា';
+  u.salt=newSalt(); u.hash=Engine.hashPw(p1,u.salt); u.demo=false; log(self?'ប្តូរពាក្យសម្ងាត់':'កំណត់ពាក្យសម្ងាត់ថ្មីឱ្យ',u.username); save(); closeModal(); alert('បានរក្សាទុក'); render(); }
+const activeAdmins=()=>S.users.filter(u=>u.active&&u.role==='admin');
+function userForm(id){ const u=id?S.users.find(x=>x.id===id):{username:'',name:'',role:'hr',active:true};
+  modal(`<h3>${id?'កែអ្នកប្រើ':'បង្កើតអ្នកប្រើថ្មី'}</h3><div class="f"><label>Username<input id="u_un" value="${esc(u.username)}" ${id?'disabled':''}></label><label>ឈ្មោះពេញ<input id="u_nm" value="${esc(u.name)}"></label>
+  <label>Role<select id="u_rl">${Object.keys(PERM).map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select></label>${id?'':`<label>ពាក្យសម្ងាត់ (≥ ${S.settings.security.minPwLen} តួ)<input type="password" id="u_pw"></label>`}</div>
+  <p id="u_err" style="color:var(--bad)"></p><p><button class="b" onclick="saveUser('${id||''}')">រក្សាទុក</button> <button class="b g" onclick="closeModal()">បោះបង់</button></p>`); }
+function saveUser(id){ const err=document.getElementById('u_err'), nm=val('u_nm').trim(), rl=val('u_rl');
+  if(!nm) return err.textContent='សូមបញ្ចូលឈ្មោះ';
+  if(id){ const u=S.users.find(x=>x.id===id); if(u.role==='admin'&&rl!=='admin'&&activeAdmins().length<=1&&u.active) return err.textContent='ត្រូវមាន Admin សកម្មយ៉ាងតិចម្នាក់'; u.name=nm; u.role=rl; log('កែអ្នកប្រើ',u.username+' → '+rl); }
+  else { const un=val('u_un').trim().toLowerCase(), pw=document.getElementById('u_pw').value;
+    if(!/^[a-z0-9._-]{3,30}$/.test(un)) return err.textContent='username ត្រូវមាន ៣–៣០ តួ (a-z, 0-9, . _ -)'; if(S.users.some(x=>x.username===un)) return err.textContent='username ស្ទួន';
+    if(pw.length<S.settings.security.minPwLen) return err.textContent=`ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ${S.settings.security.minPwLen} តួ`;
+    S.users.push(makeUser(un,nm,rl,pw)); log('បង្កើតអ្នកប្រើ',un+' ('+rl+')'); }
+  save(); closeModal(); render(); }
+function toggleUser(id){ const u=S.users.find(x=>x.id===id); if(u.active&&u.role==='admin'&&activeAdmins().length<=1) return alert('ត្រូវមាន Admin សកម្មយ៉ាងតិចម្នាក់'); if(u.id===me.id) return alert('មិនអាចបិទគណនីខ្លួនឯង'); u.active=!u.active; log(u.active?'បើកអ្នកប្រើ':'បិទអ្នកប្រើ',u.username); save(); render(); }
+function unlockUser(id){ const u=S.users.find(x=>x.id===id); u.lockUntil=0; u.fails=0; log('ដោះសោអ្នកប្រើ',u.username); save(); render(); }
+function delUser(id){ const u=S.users.find(x=>x.id===id); if(u.id===me.id) return alert('មិនអាចលុបគណនីខ្លួនឯង'); if(u.role==='admin'&&u.active&&activeAdmins().length<=1) return alert('ត្រូវមាន Admin សកម្មយ៉ាងតិចម្នាក់'); if(!confirm('លុបអ្នកប្រើ '+u.username+'?')) return; S.users=S.users.filter(x=>x.id!==id); log('លុបអ្នកប្រើ',u.username); save(); render(); }
+
+function demoUsers(){ [['admin','អ្នកគ្រប់គ្រង','admin'],['hr','បុគ្គលិក HR','hr'],['supervisor','ប្រធានផ្នែក','supervisor'],['accountant','គណនេយ្យករ','accountant']].forEach(([u,n,r])=>S.users.push(makeUser(u,n,r,'demo1234',{demo:true}))); }
 
 /* ========== ទិន្នន័យសាកល្បង ========== */
 function loadDemo(){
-  S=emptyData(); S.demo=true; S.settings.company='រោងចក្រសាកល្បង ភ្នំពេញ';
+  S=ensureShape(emptyData()); S.demo=true; demoUsers(); S.settings.company='រោងចក្រសាកល្បង ភ្នំពេញ';
   let seed=20260101; const rnd=()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return((t^t>>>14)>>>0)/4294967296; };
   const names=[['សុខ ដារា','Sok Dara','M'],['ចាន់ សុភា','Chan Sophea','F'],['ហេង ម៉ានី','Heng Mani','F'],['គឹម វណ្ណា','Kim Vanna','M'],['ស៊ុន ចន្ថា','Sun Chantha','F'],['លី សុខា','Ly Sokha','M'],['ពៅ ស្រីនាង','Pov Sreyneang','F'],['អ៊ុំ រតនា','Um Ratana','M'],['ជា ម៉ារីណា','Chea Marina','F'],['រស់ វិបុល','Ros Vibol','M'],['ទេព សុធា','Tep Sothea','F'],['នួន ពិសិដ្ឋ','Nuon Piseth','M'],['មាស ចិន្តា','Meas Chenda','F'],['ឈឹម បូរ៉ា','Chhim Bora','M']];
   const depts=['ដេរ','ដេរ','ដេរ','កាត់','កាត់','វេចខ្ចប់','វេចខ្ចប់','QC','QC','ឃ្លាំង','ឃ្លាំង','រដ្ឋបាល','រដ្ឋបាល','រដ្ឋបាល'];
@@ -600,6 +833,7 @@ function vDash(){
   const ms=[]; let m=month; for(let i=0;i<6;i++){ ms.unshift(m); const [y,mm]=m.split('-').map(Number); const d=new Date(y,mm-2,1); m=d.getFullYear()+'-'+pad2(d.getMonth()+1); }
   const trend=ms.filter(x=>S.periods[x]||x===month||S.attendance.some(a=>a.date.startsWith(x)));
   const alerts=[]; const pend=pendingOT(month).length; if(pend) alerts.push(['warn',`មាន OT ${pend} កំណត់ត្រារង់ចាំអនុម័ត`,'ot']);
+  const rvw=S.attendance.filter(a=>a.review).length; if(rvw) alerts.push(['bad',`វត្តមាន ${rvw} កំណត់ត្រាខ្វះម៉ោងចូល/ចេញ (⚠) — រារាំងការអនុម័តប្រាក់ខែ`,'att']);
   const noAcc=act.filter(e=>e.payMethod!=='cash'&&!e.account).length; if(noAcc) alerts.push(['warn',`បុគ្គលិក ${noAcc} នាក់ខ្វះលេខគណនី`,'emp']);
   const soon=S.employees.filter(e=>e.endDate&&e.endDate>=td&&e.endDate<=Engine.fmtDate(new Date(Date.now()+30*864e5))).length; if(soon) alerts.push(['info',`កិច្ចសន្យា ${soon} នាក់ជិតផុតកំណត់ក្នុង ៣០ ថ្ងៃ`,'emp']);
   S.liabs.filter(l=>!l.paid&&l.due<td).forEach(l=>alerts.push(['bad',`${l.type} ${mkh(l.month)} ហួសកំណត់ (${R(l.amount)} ៛)`,'acct']));
@@ -629,7 +863,7 @@ function vEmp(){
   const q=UI.empQ.toLowerCase(); const list=S.employees.filter(e=>(!UI.empDept||e.dept===UI.empDept)&&(!UI.empSt||e.status===UI.empSt)&&(!q||(e.code+e.nameKm+e.nameEn).toLowerCase().includes(q)));
   const seeSal=['admin','accountant','hr'].includes(role);
   return `<div class="card"><h2>បញ្ជីបុគ្គលិក <span class="tag">${list.length}</span><span class="sp"></span>
-   <button class="b g sm" onclick="exportEmps()">នាំចេញ CSV</button> <button class="b g sm" onclick="openImportEmp()" ${can('emp')&&role!=='accountant'?'':'disabled'}>📥 នាំចូល CSV</button> <button class="b sm" onclick="empForm()">＋ បន្ថែមបុគ្គលិក</button></h2>
+   <button class="b g sm" onclick="exportEmpsXlsx()">⬇ Excel</button> <button class="b g sm" onclick="exportEmps()">CSV</button> <button class="b g sm" onclick="openImportEmp()" ${can('emp')&&role!=='accountant'?'':'disabled'}>📥 នាំចូល Excel/PDF/CSV</button> <button class="b sm" onclick="empForm()">＋ បន្ថែមបុគ្គលិក</button></h2>
    <div class="row"><label>ស្វែងរក<input value="${esc(UI.empQ)}" placeholder="កូដ ឬឈ្មោះ" onchange="UI.empQ=this.value;render()"></label>
    <label>ផ្នែក<select onchange="UI.empDept=this.value;render()"><option value="">ទាំងអស់</option>${depts.map(d=>`<option ${d===UI.empDept?'selected':''}>${esc(d)}</option>`).join('')}</select></label>
    <label>ស្ថានភាព<select onchange="UI.empSt=this.value;render()"><option value="active" ${UI.empSt==='active'?'selected':''}>ធ្វើការ</option><option value="inactive" ${UI.empSt==='inactive'?'selected':''}>បិទ</option><option value="" ${UI.empSt===''?'selected':''}>ទាំងអស់</option></select></label></div>
@@ -638,62 +872,101 @@ function vEmp(){
    <td class="n">${seeSal?R(e.baseSalary):'••••'}</td><td><span class="tag ${e.status==='active'?'ok':'bad'}">${e.status==='active'?'ធ្វើការ':'បិទ'}</span></td>
    <td style="white-space:nowrap"><button class="b g sm" onclick="empForm('${e.id}')">កែ</button> <button class="b g sm" onclick="toggleEmp('${e.id}')">${e.status==='active'?'បិទ':'បើក'}</button></td></tr>`).join('')||'<tr><td colspan="10" class="empty">មិនទាន់មានបុគ្គលិក — ចុច "បន្ថែម" ឬ "នាំចូល CSV"</td></tr>'}</table></div></div>`;
 }
-function empForm(id){
+function empForm(id,keepOpen){
   if(role==='supervisor'||role==='accountant') return alert('គ្មានសិទ្ធិកែបុគ្គលិក');
-  const e=id?empOf(id):{code:'E'+String(S.employees.length+1).padStart(3,'0'),gender:'F',contract:'CDD',payMethod:'cash',dependents:0,shiftId:S.shifts[0].id,baseSalary:'',allowances:[],status:'active',hireDate:todayStr()};
+  const L=S.lists, e=id?empOf(id):{code:nextCode(),gender:'F',contract:L.contracts[0]||'CDD',payMethod:'cash',payCurrency:'',dependents:0,shiftId:S.shifts[0].id,baseSalary:'',allowances:[],status:'active',hireDate:todayStr()};
   const sel=(k,opts)=>opts.map(([v,l])=>`<option value="${v}" ${String(e[k])===String(v)?'selected':''}>${l}</option>`).join('');
-  modal(`<h3>${id?'កែព័ត៌មានបុគ្គលិក':'បន្ថែមបុគ្គលិក'}</h3><div class="f">
+  const dl=(n,arr)=>`<datalist id="${n}">${arr.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+  modal(`<h3>${id?'កែព័ត៌មានបុគ្គលិក':'បន្ថែមបុគ្គលិក (ម្នាក់ម្តង)'}</h3><div id="f_err" class="note" style="display:none;background:#fef2f2;border-color:#fecaca;color:#7f1d1d"></div><div class="f">
    <label>លេខកូដ *<input id="f_code" value="${esc(e.code)}"></label><label>ឈ្មោះខ្មែរ *<input id="f_km" value="${esc(e.nameKm)}"></label><label>ឈ្មោះឡាតាំង<input id="f_en" value="${esc(e.nameEn)}"></label>
    <label>ភេទ<select id="f_g">${sel('gender',[['F','ស្រី'],['M','ប្រុស']])}</select></label><label>ថ្ងៃកំណើត<input type="date" id="f_dob" value="${esc(e.dob)}"></label><label>លេខអត្តសញ្ញាណប័ណ្ណ<input id="f_nid" value="${esc(e.nationalId)}"></label>
    <label>ទូរស័ព្ទ<input id="f_ph" value="${esc(e.phone)}"></label><label>លេខ NSSF<input id="f_nssf" value="${esc(e.nssfNo)}"></label><label>អាសយដ្ឋាន<input id="f_adr" value="${esc(e.address)}"></label>
-   <label>ផ្នែក/ខ្សែចង្វាក់<input id="f_dept" value="${esc(e.dept)}"></label><label>តួនាទី<input id="f_pos" value="${esc(e.position)}"></label>
-   <label>ប្រភេទកិច្ចសន្យា<select id="f_con">${sel('contract',[['CDD','CDD'],['UDC','UDC'],['សាកល្បង','សាកល្បង']])}</select></label>
+   <label>ផ្នែក/ខ្សែចង្វាក់<input id="f_dept" list="dl_d" value="${esc(e.dept)}"></label><label>តួនាទី<input id="f_pos" list="dl_p" value="${esc(e.position)}"></label>
+   <label>ប្រភេទកិច្ចសន្យា<select id="f_con">${[...new Set([...L.contracts,e.contract])].map(c=>`<option ${c===e.contract?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
    <label>ថ្ងៃចូលធ្វើការ<input type="date" id="f_hire" value="${esc(e.hireDate)}"></label><label>ថ្ងៃឈប់/ផុតកិច្ចសន្យា<input type="date" id="f_end" value="${esc(e.endDate)}"></label>
    <label>វេនលំនាំដើម<select id="f_shift">${S.shifts.map(s=>`<option value="${s.id}" ${s.id===e.shiftId?'selected':''}>${esc(s.name)} ${s.start}-${s.end}</option>`).join('')}</select></label>
-   <label>ប្រាក់ខែគោល (៛) *<input type="number" id="f_sal" value="${esc(e.baseSalary)}"></label><label>អ្នកពឹងផ្អែក<input type="number" id="f_dep" value="${e.dependents}"></label>
-   <label>វិធីបើកប្រាក់<select id="f_pm">${sel('payMethod',[['cash','សាច់ប្រាក់'],['bank','ធនាគារ/Wing']])}</select></label><label>ធនាគារ<input id="f_bank" value="${esc(e.bank)}"></label><label>លេខគណនី<input id="f_acc" value="${esc(e.account)}"></label>
+   <label>ប្រាក់ខែគោល (៛) *<input type="number" id="f_sal" value="${esc(e.baseSalary)}"></label><label>ឬបញ្ចូលជា USD (បម្លែង @${S.settings.exchangeRate})<input type="number" step="0.01" placeholder="ឧ. 250" onchange="document.getElementById('f_sal').value=Math.round(this.value*S.settings.exchangeRate/100)*100"></label><label>អ្នកពឹងផ្អែក<input type="number" id="f_dep" value="${e.dependents}"></label>
+   <label>វិធីបើកប្រាក់<select id="f_pm">${sel('payMethod',[['cash','សាច់ប្រាក់'],['bank','ធនាគារ/Wing']])}</select></label>
+   <label>រូបិយប័ណ្ណបើក<select id="f_pc">${sel('payCurrency',[['','តាមការកំណត់ទូទៅ'],['khr','រៀលតែប៉ុណ្ណោះ'],['usdkhr','ដុល្លារ + រៀល']])}</select></label>
+   <label>ធនាគារ<input id="f_bank" list="dl_b" value="${esc(e.bank)}"></label><label>លេខគណនី<input id="f_acc" value="${esc(e.account)}"></label>
    <label>NSSF<select id="f_ne"><option value="0" ${!e.nssfExempt?'selected':''}>ចូលរួម</option><option value="1" ${e.nssfExempt?'selected':''}>មិនចូលរួម</option></select></label>
-   <label class="wide">ប្រាក់ឧបត្ថម្ភ (មួយបន្ទាត់មួយ: ឈ្មោះ,ចំនួន,ជាប់ពន្ធ 1/0)<textarea id="f_al" rows="3">${esc((e.allowances||[]).map(a=>`${a.name},${a.amount},${a.taxable?1:0}`).join('\n'))}</textarea></label></div>
-   <p style="margin-top:14px"><button class="b" onclick="saveEmp('${id||''}')">រក្សាទុក</button> <button class="b g" onclick="closeModal()">បោះបង់</button></p>`);
+   <label class="wide">ប្រាក់ឧបត្ថម្ភ (មួយបន្ទាត់មួយ: ឈ្មោះ,ចំនួន,ជាប់ពន្ធ 1/0) — បន្ថែមពីប្រភេទ៖ <select onchange="addAllow(this)"><option value="">ជ្រើស…</option>${L.allowTypes.map((a,i)=>`<option value="${i}">${esc(a.name)} (${R(a.amount)})</option>`).join('')}</select><textarea id="f_al" rows="3">${esc((e.allowances||[]).map(a=>`${a.name},${a.amount},${a.taxable?1:0}`).join('\n'))}</textarea></label></div>
+   ${dl('dl_d',L.depts)}${dl('dl_p',L.positions)}${dl('dl_b',L.banks)}
+   <p style="margin-top:14px"><button class="b" onclick="saveEmp('${id||''}')">រក្សាទុក</button> ${id?'':'<button class="b ok" onclick="saveEmp(\'\',true)">រក្សាទុក + បន្ថែមបន្ត</button>'} <button class="b g" onclick="closeModal()">បោះបង់</button></p>`);
 }
-function saveEmp(id){
-  const code=val('f_code').trim(), km=val('f_km').trim(), sal=+val('f_sal');
-  if(!code||!km||!(sal>0)) return alert('សូមបំពេញ កូដ ឈ្មោះ និងប្រាក់ខែ');
-  if(S.employees.some(e=>e.code===code&&e.id!==id)) return alert('កូដស្ទួន');
+const nextCode=()=>{ let n=S.employees.length+1; const set=new Set(S.employees.map(e=>e.code)); while(set.has('E'+String(n).padStart(3,'0'))) n++; return 'E'+String(n).padStart(3,'0'); };
+function addAllow(sel){ if(sel.value==='') return; const a=S.lists.allowTypes[+sel.value]; const t=document.getElementById('f_al'); t.value=(t.value.trim()?t.value.trim()+'\n':'')+`${a.name},${a.amount},${a.taxable?1:0}`; sel.value=''; }
+function saveEmp(id,again){
+  const err=m=>{ const b=document.getElementById('f_err'); b.style.display='block'; b.textContent=m; b.scrollIntoView({block:'nearest'}); };
+  const code=val('f_code').trim(), km=val('f_km').trim(), sal=+val('f_sal'), nid=val('f_nid').trim(), nssf=val('f_nssf').trim(), hire=val('f_hire'), end=val('f_end');
+  if(!code||!km||!(sal>0)) return err('សូមបំពេញ កូដ ឈ្មោះ និងប្រាក់ខែ (ត្រូវធំជាង 0)');
+  if(S.employees.some(e=>e.code===code&&e.id!==id)) return err('កូដស្ទួន');
+  if(nid&&S.employees.some(e=>e.nationalId===nid&&e.id!==id)) return err('លេខអត្តសញ្ញាណប័ណ្ណនេះមានរួចហើយ (បុគ្គលិកផ្សេង)');
+  if(nssf&&S.employees.some(e=>e.nssfNo===nssf&&e.id!==id)) return err('លេខ NSSF នេះមានរួចហើយ (បុគ្គលិកផ្សេង)');
+  if(end&&hire&&end<hire) return err('ថ្ងៃឈប់ត្រូវនៅក្រោយថ្ងៃចូលធ្វើការ');
+  if(val('f_pm')==='bank'&&!val('f_acc').trim()) return err('បើកតាមធនាគារ ត្រូវមានលេខគណនី');
   const al=val('f_al').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const [n,a,t]=l.split(','); return {name:(n||'').trim(),amount:Math.round(+a)||0,taxable:(t||'0').trim()==='1'}; }).filter(a=>a.name&&a.amount>0);
-  const d={code,nameKm:km,nameEn:val('f_en'),gender:val('f_g'),dob:val('f_dob'),nationalId:val('f_nid'),phone:val('f_ph'),nssfNo:val('f_nssf'),address:val('f_adr'),dept:val('f_dept'),position:val('f_pos'),contract:val('f_con'),hireDate:val('f_hire'),endDate:val('f_end'),shiftId:val('f_shift'),baseSalary:sal,dependents:+val('f_dep')||0,payMethod:val('f_pm'),bank:val('f_bank'),account:val('f_acc'),nssfExempt:val('f_ne')==='1',allowances:al};
-  if(id){ const e=empOf(id); ['baseSalary','dept','position','shiftId'].forEach(k=>{ if(e[k]!==d[k]) S.history.push({empId:id,field:k,old:e[k],new:d[k],effective:todayStr(),by:role}); }); Object.assign(e,d); log('កែបុគ្គលិក',code); }
-  else { const e={id:uid('e'),status:'active',...d}; S.employees.push(e); S.history.push({empId:e.id,field:'baseSalary',old:null,new:sal,effective:d.hireDate,by:role}); log('បន្ថែមបុគ្គលិក',code); }
-  save(); closeModal(); render();
+  const d={code,nameKm:km,nameEn:val('f_en'),gender:val('f_g'),dob:val('f_dob'),nationalId:nid,phone:val('f_ph'),nssfNo:nssf,address:val('f_adr'),dept:val('f_dept').trim(),position:val('f_pos').trim(),contract:val('f_con'),hireDate:hire,endDate:end,shiftId:val('f_shift'),baseSalary:Math.round(sal),dependents:+val('f_dep')||0,payMethod:val('f_pm'),payCurrency:val('f_pc'),bank:val('f_bank').trim(),account:val('f_acc').trim(),nssfExempt:val('f_ne')==='1',allowances:al};
+  learnLists(d);
+  if(id){ const e=empOf(id); ['baseSalary','dept','position','shiftId'].forEach(k=>{ if(e[k]!==d[k]) S.history.push({empId:id,field:k,old:e[k],new:d[k],effective:todayStr(),by:me?.username}); }); Object.assign(e,d); log('កែបុគ្គលិក',code); }
+  else { const e={id:uid('e'),status:'active',...d}; S.employees.push(e); S.history.push({empId:e.id,field:'baseSalary',old:null,new:d.baseSalary,effective:d.hireDate,by:me?.username}); log('បន្ថែមបុគ្គលិក',code); }
+  save(); closeModal(); render(); if(again) empForm();
 }
+function learnLists(d){ const L=S.lists; if(d.dept&&!L.depts.includes(d.dept)) L.depts.push(d.dept); if(d.position&&!L.positions.includes(d.position)) L.positions.push(d.position); if(d.bank&&!L.banks.includes(d.bank)) L.banks.push(d.bank); if(d.contract&&!L.contracts.includes(d.contract)) L.contracts.push(d.contract); }
 function toggleEmp(id){ const e=empOf(id); e.status=e.status==='active'?'inactive':'active'; log('ប្តូរស្ថានភាព',e.code+' → '+e.status); save(); render(); }
-function exportEmps(){ const h=['code','name_km','name_en','gender','dept','position','hire_date','base_salary','shift','pay_method','bank','account','dependents'];
-  download('employees.csv',csvText([h,...S.employees.map(e=>[e.code,e.nameKm,e.nameEn,e.gender,e.dept,e.position,e.hireDate,e.baseSalary,shiftOf(e.shiftId).name,e.payMethod,e.bank,e.account,e.dependents])]),'text/csv'); }
-function empTemplate(){ download('employee-template.csv',csvText([['code','name_km','name_en','gender','dept','position','hire_date','base_salary','shift','pay_method','bank','account','dependents'],['E100','សុខ ចាន់ថា','Sok Chantha','F','ដេរ','ជាងដេរ','2026-12-01','1040000',S.shifts[0].name,'bank','ABA','000123456','0']]),'text/csv'); }
-function openImportEmp(){ UI.tmpImp=null; modal(`<h3>📥 នាំចូលបុគ្គលិកពី Excel/CSV</h3>
- <div class="note info">ក្នុង Excel: File → Save As → CSV (UTF-8)។ ជួរទីមួយត្រូវជាក្បាលជួរឈរ។ ចុច "ទាញយកគំរូ" ដើម្បីមើលទម្រង់។ gender: M/F • pay_method: cash/bank • shift: ឈ្មោះវេន។</div>
- <p><button class="b g sm" onclick="empTemplate()">ទាញយកគំរូ CSV</button> <input type="file" accept=".csv,.txt" onchange="readFileInto(this,'imp_txt')"></p>
- <textarea id="imp_txt" rows="6" style="width:100%;font-family:monospace;font-size:12px" placeholder="ឬបិទភ្ជាប់ខ្លឹមសារ CSV នៅទីនេះ"></textarea>
+
+/* ---------- នាំចេញ / នាំចូល ---------- */
+const EMP_COLS=['code','name_km','name_en','gender','dob','national_id','phone','nssf_no','dept','position','contract','hire_date','base_salary','shift','pay_method','bank','account','dependents'];
+const empRow=e=>[e.code,e.nameKm,e.nameEn,e.gender,e.dob||'',e.nationalId||'',e.phone||'',e.nssfNo||'',e.dept,e.position,e.contract,e.hireDate,e.baseSalary,shiftOf(e.shiftId).name,e.payMethod,e.bank||'',e.account||'',e.dependents];
+function exportEmps(){ download('employees.csv',csvText([EMP_COLS,...S.employees.map(empRow)]),'text/csv'); }
+function exportEmpsXlsx(){ xlsxDownload('employees.xlsx','បុគ្គលិក',[[S.settings.company+' — បញ្ជីបុគ្គលិក '+todayStr()],[],EMP_COLS,...S.employees.map(empRow)],[0,2]); }
+function empTemplate(){ download('employee-template.csv',csvText([EMP_COLS,['E100','សុខ ចាន់ថា','Sok Chantha','F','1995-05-20','010123456','012345678','N1234','ដេរ','ជាងដេរ','CDD','2026-12-01','1040000',S.shifts[0].name,'bank','ABA','000123456','0']]),'text/csv'); }
+function empTemplateXlsx(){ xlsxDownload('employee-template.xlsx','Template',[EMP_COLS,['E100','សុខ ចាន់ថា','Sok Chantha','F','1995-05-20','010123456','012345678','N1234','ដេរ','ជាងដេរ','CDD','2026-12-01',1040000,S.shifts[0].name,'bank','ABA','000123456',0]],[0]); }
+function openImportEmp(){ UI.tmpImp=null; modal(`<h3>📥 នាំចូលបុគ្គលិកជាដុំ (Excel / PDF / CSV)</h3>
+ <div class="note info"><b>Excel (.xlsx)</b> និង <b>CSV</b> — ល្អបំផុត។ <b>PDF</b> — ត្រូវជា PDF មានអក្សរ (មិនមែនរូបភាព scan) ហើយត្រូវការអ៊ីនធឺណិត ដើម្បីផ្ទុកកម្មវិធីអាន PDF។ ជួរទីមួយត្រូវជាក្បាលជួរឈរ។ ប្រព័ន្ធស្គាល់ក្បាលជួរជាអង់គ្លេស ឬខ្មែរ (ឧ. code, name_km, salary, ប្រាក់ខែ, ផ្នែក…)។ ក្នុងជួរ "gender" ប្រើ M/F ឬ ប្រុស/ស្រី។ ទាំងអស់ត្រូវ <b>ពិនិត្យ (Preview)</b> មុននាំចូល។</div>
+ <p><button class="b g sm" onclick="empTemplateXlsx()">ទាញយកគំរូ Excel</button> <button class="b g sm" onclick="empTemplate()">គំរូ CSV</button></p>
+ <p><input type="file" accept=".xlsx,.csv,.txt,.pdf" onchange="readFileInto(this,'imp_txt','imp_st')"> <span id="imp_st" style="font-size:12px;color:var(--mute)"></span></p>
+ <textarea id="imp_txt" rows="5" style="width:100%;font-family:monospace;font-size:12px" placeholder="ឬបិទភ្ជាប់តារាងពី Excel/PDF នៅទីនេះ (ចម្លងក្រឡា → បិទភ្ជាប់)"></textarea>
  <p><button class="b" onclick="previewEmpImport()">ពិនិត្យ</button> <button class="b g" onclick="closeModal()">បិទ</button></p><div id="imp_out"></div>`); }
-function readFileInto(inp,target){ const f=inp.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ document.getElementById(target).value=r.result; }; r.readAsText(f,'UTF-8'); }
+// អាន .xlsx / .pdf / .csv → បំលែងជាអត្ថបទ CSV ក្នុង textarea (ដើម្បីឱ្យពិនិត្យ/កែបាន)
+async function readFileInto(inp,target,statusId){
+  const f=inp.files[0]; if(!f) return; const st=statusId&&document.getElementById(statusId); const say=m=>{ if(st) st.textContent=m; };
+  try{ say('កំពុងអាន…'); const ext=f.name.split('.').pop().toLowerCase(); let text;
+    if(ext==='xlsx'||ext==='xlsm') text=rowsToCSV(await Engine.readXlsx(await f.arrayBuffer()));
+    else if(ext==='pdf') text=rowsToCSV(await Engine.readPdf(await f.arrayBuffer()));
+    else if(ext==='xls') throw new Error('ឯកសារ .xls (Excel ចាស់) មិនគាំទ្រ — សូមបើកក្នុង Excel ហើយ Save As → .xlsx ឬ CSV');
+    else text=await f.text();
+    document.getElementById(target).value=text; say('✓ អាន '+f.name+' ('+text.split('\n').length+' បន្ទាត់)');
+  }catch(e){ say('✗ '+e.message); alert(e.message); }
+}
+const rowsToCSV=rows=>rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+const HDR_ALIAS={id:'code',emp_id:'code',employee_id:'code',employee_code:'code',staff_id:'code','លេខកូដ':'code','កូដ':'code',name:'name_km',khmer_name:'name_km',name_kh:'name_km',name_khmer:'name_km','ឈ្មោះ':'name_km','ឈ្មោះខ្មែរ':'name_km',latin_name:'name_en',english_name:'name_en',name_latin:'name_en','ឈ្មោះឡាតាំង':'name_en',sex:'gender','ភេទ':'gender',birth_date:'dob',date_of_birth:'dob','ថ្ងៃកំណើត':'dob',id_card:'national_id',nid:'national_id','លេខអត្តសញ្ញាណប័ណ្ណ':'national_id',tel:'phone',mobile:'phone','ទូរស័ព្ទ':'phone',nssf:'nssf_no',nssf_number:'nssf_no',department:'dept','ផ្នែក':'dept',job_title:'position',title:'position','តួនាទី':'position',contract_type:'contract','កិច្ចសន្យា':'contract',join_date:'hire_date',start_date:'hire_date',date_hired:'hire_date','ថ្ងៃចូលធ្វើការ':'hire_date',salary:'base_salary',basic_salary:'base_salary',base:'base_salary','ប្រាក់ខែ':'base_salary','ប្រាក់ខែគោល':'base_salary','វេន':'shift',payment_method:'pay_method',bank_name:'bank','ធនាគារ':'bank',account_no:'account',account_number:'account','លេខគណនី':'account',children:'dependents','អ្នកពឹងផ្អែក':'dependents'};
+const normHdr=h=>{ const k=String(h||'').trim().toLowerCase().replace(/[\s\-()]+/g,'_').replace(/^_+|_+$/g,''); return HDR_ALIAS[k]||HDR_ALIAS[String(h||'').trim()]||k; };
+function normDate(s){ s=String(s||'').trim(); if(!s) return ''; let m;
+  if((m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}`;
+  if((m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/))) return `${m[3]}-${pad2(m[2])}-${pad2(m[1])}`; return null; }
 function previewEmpImport(){
-  const rows=Engine.parseCSV(val('imp_txt')); if(rows.length<2) return alert('មិនមានទិន្នន័យ');
-  const H=rows[0].map(h=>h.toLowerCase().replace(/\s+/g,'_')); const col=n=>H.indexOf(n);
-  const need=['code','name_km','base_salary']; const miss=need.filter(n=>col(n)<0); if(miss.length) return alert('ខ្វះជួរឈរ: '+miss.join(', '));
-  const codes=new Set(S.employees.map(e=>e.code)); const seen=new Set(); const res=[];
-  rows.slice(1).forEach((r,i)=>{ const g=n=>(col(n)>=0?r[col(n)]:'')||''; const errs=[]; const code=g('code');
+  const rows=Engine.parseCSV(val('imp_txt')); if(rows.length<2) return alert('មិនមានទិន្នន័យ — ជួរទីមួយត្រូវជាក្បាលជួរឈរ');
+  const H=rows[0].map(normHdr), col=n=>H.indexOf(n), miss=['code','name_km','base_salary'].filter(n=>col(n)<0);
+  if(miss.length) return alert('ខ្វះជួរឈរចាំបាច់: '+miss.join(', ')+'\n\nក្បាលជួរដែលអានបាន: '+H.join(', '));
+  const codes=new Set(S.employees.map(e=>e.code)), nids=new Set(S.employees.map(e=>e.nationalId).filter(Boolean)), seen=new Set(), seenN=new Set(), res=[];
+  rows.slice(1).forEach((r,i)=>{ const g=n=>(col(n)>=0?r[col(n)]:'')||''; const errs=[], code=g('code');
     if(!code) errs.push('ខ្វះកូដ'); else if(codes.has(code)||seen.has(code)) errs.push('កូដស្ទួន'); seen.add(code);
-    if(!g('name_km')) errs.push('ខ្វះឈ្មោះ'); const sal=+String(g('base_salary')).replace(/,/g,''); if(!(sal>0)) errs.push('ប្រាក់ខែមិនត្រឹមត្រូវ');
-    const hd=g('hire_date'); if(hd&&!/^\d{4}-\d{2}-\d{2}$/.test(hd)) errs.push('ថ្ងៃចូលត្រូវជា YYYY-MM-DD');
-    const sh=S.shifts.find(s=>s.name===g('shift')); if(g('shift')&&!sh) errs.push('រកមិនឃើញវេន');
-    const pm=(g('pay_method')||'cash').toLowerCase(); if(!['cash','bank'].includes(pm)) errs.push('pay_method មិនត្រឹមត្រូវ');
-    res.push({line:i+2,errs,e:{id:uid('e'),code,nameKm:g('name_km'),nameEn:g('name_en'),gender:(g('gender')||'F').toUpperCase()==='M'?'M':'F',dept:g('dept'),position:g('position'),hireDate:hd||todayStr(),endDate:'',contract:'CDD',baseSalary:Math.round(sal),shiftId:(sh||S.shifts[0]).id,payMethod:pm,bank:g('bank'),account:g('account'),dependents:+g('dependents')||0,nssfExempt:false,status:'active',allowances:[],dob:'',nationalId:'',phone:'',address:'',nssfNo:''}}); });
+    if(!g('name_km')) errs.push('ខ្វះឈ្មោះ'); const sal=+String(g('base_salary')).replace(/[,\s៛$]/g,''); if(!(sal>0)) errs.push('ប្រាក់ខែមិនត្រឹមត្រូវ');
+    const hd=normDate(g('hire_date')); if(hd===null) errs.push('ថ្ងៃចូលមិនស្គាល់ទម្រង់'); const dob=normDate(g('dob')); if(dob===null) errs.push('ថ្ងៃកំណើតមិនស្គាល់ទម្រង់');
+    const nid=g('national_id'); if(nid&&(nids.has(nid)||seenN.has(nid))) errs.push('លេខអត្តសញ្ញាណប័ណ្ណស្ទួន'); if(nid) seenN.add(nid);
+    const sh=S.shifts.find(s=>s.name===g('shift')); if(g('shift')&&!sh) errs.push('រកមិនឃើញវេន "'+g('shift')+'"');
+    const pm=(g('pay_method')||'cash').toLowerCase(); const pmN=['cash','សាច់ប្រាក់'].includes(pm)?'cash':['bank','ធនាគារ','wing'].includes(pm)?'bank':null; if(!pmN) errs.push('pay_method មិនត្រឹមត្រូវ');
+    if(pmN==='bank'&&!g('account')) errs.push('បើកធនាគារ ត្រូវមានលេខគណនី');
+    const gd=g('gender').toLowerCase(); const gender=['m','male','ប្រុស'].includes(gd)?'M':'F';
+    res.push({line:i+2,errs,e:{id:uid('e'),code,nameKm:g('name_km'),nameEn:g('name_en'),gender,dept:g('dept'),position:g('position'),hireDate:hd||todayStr(),endDate:'',contract:g('contract')||'CDD',baseSalary:Math.round(sal),shiftId:(sh||S.shifts[0]).id,payMethod:pmN||'cash',payCurrency:'',bank:g('bank'),account:g('account'),dependents:+g('dependents')||0,nssfExempt:false,status:'active',allowances:[],dob:dob||'',nationalId:nid,phone:g('phone'),address:'',nssfNo:g('nssf_no')}}); });
   UI.tmpImp=res; const ok=res.filter(r=>!r.errs.length).length;
-  document.getElementById('imp_out').innerHTML=`<p><b>ត្រឹមត្រូវ ${ok}</b> • មានបញ្ហា <b style="color:var(--bad)">${res.length-ok}</b></p><div class="scroll" style="max-height:260px;overflow:auto"><table><tr><th>បន្ទាត់</th><th>កូដ</th><th>ឈ្មោះ</th><th>លទ្ធផល</th></tr>${res.map(r=>`<tr><td>${r.line}</td><td>${esc(r.e.code)}</td><td>${esc(r.e.nameKm)}</td><td>${r.errs.length?`<span class="tag bad">${esc(r.errs.join(', '))}</span>`:'<span class="tag ok">OK</span>'}</td></tr>`).join('')}</table></div>
+  document.getElementById('imp_out').innerHTML=`<p><b style="color:var(--ok)">ត្រឹមត្រូវ ${ok}</b> • មានបញ្ហា <b style="color:var(--bad)">${res.length-ok}</b> • ក្បាលជួរដែលស្គាល់៖ ${H.filter(h=>EMP_COLS.includes(h)).join(', ')}</p><div class="scroll" style="max-height:280px;overflow:auto"><table><tr><th>បន្ទាត់</th><th>កូដ</th><th>ឈ្មោះ</th><th class="n">ប្រាក់ខែ</th><th>លទ្ធផល</th></tr>${res.map(r=>`<tr><td>${r.line}</td><td>${esc(r.e.code)}</td><td>${esc(r.e.nameKm)}</td><td class="n">${R(r.e.baseSalary)}</td><td>${r.errs.length?`<span class="tag bad">${esc(r.errs.join(', '))}</span>`:'<span class="tag ok">OK</span>'}</td></tr>`).join('')}</table></div>
   <p><button class="b ok" ${ok?'':'disabled'} onclick="doEmpImport()">នាំចូល ${ok} នាក់ (រំលងបន្ទាត់មានបញ្ហា)</button></p>`;
 }
-function doEmpImport(){ const ok=UI.tmpImp.filter(r=>!r.errs.length); ok.forEach(r=>{ S.employees.push(r.e); S.history.push({empId:r.e.id,field:'baseSalary',old:null,new:r.e.baseSalary,effective:r.e.hireDate,by:role}); });
+function doEmpImport(){ const ok=UI.tmpImp.filter(r=>!r.errs.length); ok.forEach(r=>{ learnLists(r.e); S.employees.push(r.e); S.history.push({empId:r.e.id,field:'baseSalary',old:null,new:r.e.baseSalary,effective:r.e.hireDate,by:me?.username}); });
   log('នាំចូលបុគ្គលិក',ok.length+' នាក់'); save(); closeModal(); render(); }
+
 
 /* ========== វេន ========== */
 function vShift(){
@@ -726,7 +999,7 @@ function attGrid(){
       if(!a){ c+=`<td class="c ${dow===0?'sun':''}" onclick="attCell('${e.id}','${date}')"></td>`; continue; }
       const o=Engine.otFor(a,sh,S.settings); const k={present:'P',absent:'A',leave_paid:'L',leave_unpaid:'U'}[a.status]; const sym={P:'✓',A:'✗',L:'ច',U:'គ'}[k];
       if(a.status==='present'){P++; if(Engine.lateMinutes(a,sh,S.settings.lateGrace)) Lt++;} if(a.status==='absent'||a.status==='leave_unpaid')A++; OT+=o.minutes/60;
-      c+=`<td class="c c-${k}" title="${esc(a.in)}–${esc(a.out)}${o.minutes?' OT '+o.minutes/60+'ម៉ោង'+(a.otApproved?'':' (រង់ចាំ)'):''}" onclick="attCell('${e.id}','${date}')">${sym}${o.minutes?`<span class="ot">${a.otApproved?'OT':'?'}</span>`:''}</td>`; }
+      c+=`<td class="c c-${a.review?'R':k}" title="${esc(a.in)}–${esc(a.out)}${o.minutes?' OT '+o.minutes/60+'ម៉ោង'+(a.otApproved?'':' (រង់ចាំ)'):''}" onclick="attCell('${e.id}','${date}')">${a.review?'⚠':sym}${o.minutes?`<span class="ot">${a.otApproved?'OT':'?'}</span>`:''}</td>`; }
     return `<tr><td class="sticky"><b>${esc(e.code)}</b> ${esc(e.nameKm)}</td>${c}<td><b>${P}</b></td><td>${A}</td><td>${Lt}</td><td>${OT||''}</td></tr>`; }).join('');
   return `<div class="card"><h2>វត្តមានប្រចាំខែ <span class="sp"></span><span style="font-size:12px;color:var(--mute)">✓ មក · ✗ អវត្តមាន · ច ច្បាប់មានប្រាក់ · គ ច្បាប់គ្មានប្រាក់ · OT/? = OT អនុម័ត/រង់ចាំ · ចុចក្រឡាដើម្បីកែ</span></h2>
   <div class="scroll"><table class="grid">${head}${rows||`<tr><td colspan="${dim+5}" class="empty">គ្មានបុគ្គលិក</td></tr>`}</table></div></div>`;
@@ -745,7 +1018,7 @@ function attCell(empId,date){
   <label>បុគ្គលិក<select id="a_e" ${empId?'disabled':''}>${S.employees.filter(x=>x.status==='active'||x.id===empId).map(x=>`<option value="${x.id}" ${x.id===empId?'selected':''}>${esc(x.code)} ${esc(x.nameKm)}</option>`).join('')}</select></label>
   <label>ថ្ងៃចាប់ផ្តើមវេន<input type="date" id="a_d" value="${date}" ${empId?'disabled':''}></label>
   <label>ស្ថានភាព<select id="a_s">${[['present','មកធ្វើការ'],['absent','អវត្តមាន'],['leave_paid','ច្បាប់មានប្រាក់'],['leave_unpaid','ច្បាប់គ្មានប្រាក់']].map(([v,l])=>`<option value="${v}" ${(a?.status||'present')===v?'selected':''}>${l}</option>`).join('')}</select></label>
-  <label>ចូល<input type="time" id="a_i" value="${a?.in||sh.start}"></label><label>ចេញ<input type="time" id="a_o" value="${a?.out||sh.end}"></label>
+  <label>ចូល<input type="time" id="a_i" value="${a?a.in:sh.start}"></label><label>ចេញ<input type="time" id="a_o" value="${a?a.out:sh.end}"></label>
   <label>OT<select id="a_ap" ${canApproveOT()?'':'disabled'}><option value="0">រង់ចាំអនុម័ត</option><option value="1" ${a?.otApproved?'selected':''}>អនុម័តរួច</option></select></label></div>
   <p style="margin-top:14px"><button class="b" onclick="saveAtt('${empId}','${date}')">រក្សាទុក</button> ${a?`<button class="b bad" onclick="delAtt('${a.id}')">លុប</button>`:''} <button class="b g" onclick="closeModal()">បោះបង់</button></p>`);
 }
@@ -756,7 +1029,7 @@ function saveAtt(empId0,date0){
   let a=S.attendance.find(x=>x.empId===empId&&x.date===date);
   if(!a){ a={id:uid('a'),empId,date,otApproved:false}; S.attendance.push(a); }
   const changed=a.in!==val('a_i')||a.out!==val('a_o');
-  a.status=st; a.in=st==='present'?val('a_i'):''; a.out=st==='present'?val('a_o'):'';
+  a.review=false; a.status=st; a.in=st==='present'?val('a_i'):''; a.out=st==='present'?val('a_o'):'';
   if(canApproveOT()) a.otApproved=val('a_ap')==='1'; else if(changed) a.otApproved=false;
   log('កត់វត្តមាន',date+' '+empOf(empId).code); save(); closeModal(); render();
 }
@@ -766,7 +1039,7 @@ function delAtt(id){ const a=S.attendance.find(x=>x.id===id); if(monthLocked(a.d
 function attImport(){
   return `<div class="card"><h2>📥 ស្រង់វត្តមានពីម៉ាស៊ីនស្កេន (CSV / Excel)</h2>
   <div class="note info">ក្នុងកម្មវិធីម៉ាស៊ីនស្កេន Export ជា CSV (ឬ Excel → Save As CSV UTF-8)។ ប្រព័ន្ធនឹងបញ្ចូល scan ជាច្រើនដងជាវគ្គ <b>ចូល–ចេញ</b> ដោយស្វ័យប្រវត្តិ៖ ដកការ scan ស្ទួនក្នុង ៥ នាទី និងគាំទ្រវេនយប់ដែលឆ្លងអធ្រាត្រ (រាប់ជាថ្ងៃចាប់ផ្តើមវេន)។ ម៉ោង OT ត្រូវអនុម័តជាមុនទើបចូលប្រាក់ខែ។</div>
-  <p><input type="file" accept=".csv,.txt" onchange="readFileInto(this,'at_txt')"> <button class="b g sm" onclick="loadAttSample()">ដាក់ឧទាហរណ៍</button></p>
+  <p><input type="file" accept=".csv,.txt,.xlsx" onchange="readFileInto(this,'at_txt')"> <button class="b g sm" onclick="loadAttSample()">ដាក់ឧទាហរណ៍</button></p>
   <textarea id="at_txt" rows="6" style="width:100%;font-family:monospace;font-size:12px" placeholder="employee_id,datetime&#10;E001,2026-12-01 06:55&#10;E001,2026-12-01 16:03"></textarea>
   <p><button class="b" onclick="attParse()">១. អានឯកសារ</button></p><div id="at_map"></div><div id="at_out"></div></div>`;
 }
@@ -799,11 +1072,11 @@ function attAnalyze(){
   const ok=UI.tmpAtt.res.filter(r=>['ok','info'].includes(r.st)).length, warn=UI.tmpAtt.res.filter(r=>r.st==='warn').length;
   document.getElementById('at_out').innerHTML=`<p>វគ្គសរុប <b>${ses.length}</b> • នាំចូលបាន <b style="color:var(--ok)">${ok}</b> • ខ្វះ scan <b style="color:var(--warn)">${warn}</b> • បន្ទាត់អានមិនបាន ${bad.length}${bad.length?` (${bad.slice(0,8).join(', ')}…)`:''}</p>
   <div class="scroll" style="max-height:300px;overflow:auto"><table><tr><th>កូដ</th><th>ឈ្មោះ</th><th>ថ្ងៃចាប់ផ្តើម</th><th>ចូល</th><th>ចេញ</th><th>ស្ថានភាព</th></tr>${UI.tmpAtt.res.map(r=>`<tr><td>${esc(r.code)}</td><td>${esc(r.e?.nameKm||'—')}</td><td>${r.date}</td><td>${r.in}</td><td>${r.out||'—'}</td><td>${r.st==='ok'?'<span class="tag ok">OK</span>':`<span class="tag ${r.st==='bad'?'bad':r.st==='warn'?'warn':'info'}">${esc(r.msg)}</span>`}</td></tr>`).join('')}</table></div>
-  <p><label style="font-size:13px"><input type="checkbox" id="at_miss"> នាំចូលវគ្គដែលខ្វះ scan ដែរ (ចាត់ជាអវត្តមាន/ត្រូវកែដោយដៃ)</label></p>
+  <p><label style="font-size:13px"><input type="checkbox" id="at_miss"> នាំចូលវគ្គដែលខ្វះ scan ដែរ (កត់ជា ⚠ ត្រូវពិនិត្យ — រារាំងការអនុម័តប្រាក់ខែ រហូតដល់កែ)</label></p>
   <p><button class="b ok" ${ok||warn?'':'disabled'} onclick="attDoImport()" ${canEditAtt()?'':'disabled'}>៣. នាំចូល</button></p>`;
 }
 function attDoImport(){ const incl=document.getElementById('at_miss').checked; let n=0;
-  UI.tmpAtt.res.forEach(r=>{ if(r.st==='ok'||r.st==='info'||(r.st==='warn'&&incl)){ if(r.st==='warn'){ S.attendance.push({id:uid('a'),empId:r.e.id,date:r.date,status:'absent',in:'',out:'',otApproved:false,note:'ខ្វះ scan'}); }
+  UI.tmpAtt.res.forEach(r=>{ if(r.st==='ok'||r.st==='info'||(r.st==='warn'&&incl)){ if(r.st==='warn'){ S.attendance.push({id:uid('a'),empId:r.e.id,date:r.date,status:'present',in:r.in||'',out:r.out||'',otApproved:false,review:true,source:'scanner',note:'ខ្វះ scan — ត្រូវពិនិត្យ'}); }
     else S.attendance.push({id:uid('a'),empId:r.e.id,date:r.date,status:'present',in:r.in,out:r.out,otApproved:false,source:'scanner'}); n++; } });
   log('ស្រង់វត្តមានពីម៉ាស៊ីនស្កេន',n+' វគ្គ'); save(); UI.tmpAtt=null; alert(`បាននាំចូល ${n} វគ្គ។ សូមអនុម័ត OT ក្នុងម៉ឺនុយ OT។`); UI.attView='grid'; render(); }
 
@@ -823,7 +1096,7 @@ function approveAllOT(){ const p=pendingOT(month); p.forEach(a=>a.otApproved=tru
 /* ========== ប្រាក់បៀវត្ស ========== */
 function stepper(p){ const steps=[['draft','Draft'],['approved','អនុម័ត'],['locked','Lock + Journal'],['paid','បើកប្រាក់']]; const idx=p?steps.findIndex(s=>s[0]===p.status):-1;
   return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${steps.map((s,i)=>`<span class="tag ${i<idx?'ok':i===idx?'info':''}" style="padding:4px 14px;font-size:12px">${i<idx?'✓ ':''}${i+1}. ${s[1]}</span>`).join('<span style="color:var(--mute)">→</span>')}</div>`; }
-function vPay(){
+function vPayMain(){
   const p=S.periods[month], prev=S.periods[(()=>{const [y,m]=month.split('-').map(Number);const d=new Date(y,m-2,1);return d.getFullYear()+'-'+pad2(d.getMonth()+1);})()];
   const items=p?p.items:null, fin=canFin();
   let body='';
@@ -837,7 +1110,7 @@ function vPay(){
      <button class="b ok" ${p.status!=='draft'||!fin?'disabled':''} onclick="payAct('approved')">✔ អនុម័ត</button>
      <button class="b ok" ${p.status!=='approved'||!fin?'disabled':''} onclick="payAct('locked')">🔒 Lock + បង្កើត Journal</button>
      <button class="b ok" ${p.status!=='locked'||!fin?'disabled':''} onclick="payAct('paid')">💵 បានបើកប្រាក់</button>
-     <span class="sp" style="flex:1"></span><button class="b g" onclick="exportBank()">🏦 បញ្ជីធនាគារ CSV</button> <button class="b g" onclick="payslipAll()">🖨 Payslip ទាំងអស់</button></div>
+     <span class="sp" style="flex:1"></span><button class="b g" onclick="bankXlsx()">🏦 បញ្ជីធនាគារ Excel</button> <button class="b g" onclick="exportBank()">CSV</button> <button class="b g" onclick="payslipAll()">🖨 Payslip ទាំងអស់</button></div>
     <div class="scroll"><table><tr><th>កូដ</th><th>ឈ្មោះ</th><th class="n">ចំណូលសរុប</th><th class="n">NSSF</th><th class="n">ពន្ធ</th><th class="n">កាត់សរុប</th><th class="n">ប្រាក់សុទ្ធ</th><th>ព្រមាន</th><th></th></tr>${rows}
     <tfoot><tr><td colspan="2">សរុប ${items.length} នាក់</td><td class="n">${R(tot('gross'))}</td><td class="n">${R(tot('nssfEmp'))}</td><td class="n">${R(tot('tax'))}</td><td class="n">${R(tot('deductions'))}</td><td class="n">${R(tot('net'))}</td><td colspan="2">ចំណាយសរុប ${R(tot('laborCost'))} ៛</td></tr></tfoot></table></div>`;
   } else body=`<div class="empty"><p>មិនទាន់បានគណនាខែ ${mkh(month)}។</p><p>OT រង់ចាំអនុម័ត៖ <b>${pendingOT(month).length}</b> (មិនចូលប្រាក់ខែបើមិនអនុម័ត)</p><button class="b" ${fin?'':'disabled'} onclick="payAct('run')">គណនា (Draft)</button></div>`;
@@ -846,6 +1119,11 @@ function vPay(){
   <div class="row"><label>បុគ្គលិក<select id="j_e">${S.employees.map(e=>`<option value="${e.id}">${esc(e.code)} ${esc(e.nameKm)}</option>`).join('')}</select></label><label>អនុវត្តខែ<input type="month" id="j_m" value="${month}"></label><label>ចំនួន (៛)<input type="number" id="j_a"></label><label>មូលហេតុ<input id="j_r"></label><button class="b" onclick="addAdj()" ${fin?'':'disabled'}>បន្ថែម adjustment</button></div>
   <div class="row"><label>កម្ចី: បុគ្គលិក<select id="l_e">${S.employees.map(e=>`<option value="${e.id}">${esc(e.code)} ${esc(e.nameKm)}</option>`).join('')}</select></label><label>ចំនួនសរុប (៛)<input type="number" id="l_a"></label><label>ចំនួនខែសង<input type="number" id="l_n" value="3" style="width:80px"></label><label>ចាប់ផ្តើមខែ<input type="month" id="l_m" value="${month}"></label><button class="b" onclick="addLoan()" ${fin?'':'disabled'}>បន្ថែមកម្ចី</button></div>
   <small>Adjustment ${S.adjustments.length} • កម្ចី ${S.loans.length}</small></div>`;
+}
+function vPay(){
+  const h=vPayMain(), i=h.indexOf('<div class="card"><h2>កែតម្រូវ និងកម្ចី</h2>'), main=i>0?h.slice(0,i):h, adj=i>0?h.slice(i):'';
+  const tabs=[['main','ប្រាក់បៀវត្ស'],['cash','💵 ក្រដាសប្រាក់'],['adj','កែតម្រូវ & កម្ចី']];
+  return `<div class="tabs">${tabs.map(([k,l])=>`<button class="${UI.payView===k?'on':''}" onclick="UI.payView='${k}';render()">${l}</button>`).join('')}</div>`+(UI.payView==='cash'?payCash():UI.payView==='adj'?adj:main);
 }
 function payAct(a){
   let err;
@@ -870,7 +1148,6 @@ function slipHtml(empId){ const p=S.periods[month]; const i=p.items.find(x=>x.em
   <table style="width:100%;border-collapse:collapse"><tr><th style="text-align:left">ចំណុច</th><th>ចំណូល (៛)</th><th>កាត់ (៛)</th></tr>${i.lines.map(l=>`<tr><td style="border-bottom:1px solid #ddd;padding:5px">${esc(l.label)}</td><td style="text-align:right;border-bottom:1px solid #ddd">${l.type==='earn'?R(l.amount):''}</td><td style="text-align:right;border-bottom:1px solid #ddd">${l.type==='ded'?R(l.amount):''}</td></tr>`).join('')}
   <tr><td style="padding:5px">បង្គត់</td><td></td><td style="text-align:right">${R(-i.rounding)}</td></tr><tr><th style="text-align:left;padding:6px">ប្រាក់សុទ្ធ</th><th colspan="2" style="text-align:right">${R(i.net)} ៛ (≈ $${(i.net/S.settings.exchangeRate).toFixed(2)})</th></tr></table>
   <p style="font-size:12px;color:#666;margin-top:20px">ស្ថានភាព: ${p.status} • ហត្ថលេខាបុគ្គលិក: ____________</p></div>`; }
-function printWin(title,html){ const w=window.open('','_blank'); if(!w) return alert('សូមអនុញ្ញាត pop-up'); w.document.write(`<html><head><meta charset="utf-8"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer&display=swap" rel="stylesheet"><style>body{font-family:'Noto Sans Khmer',sans-serif;padding:20px;max-width:760px;margin:auto}table{border-collapse:collapse}th,td{padding:5px 8px;border-bottom:1px solid #ddd;text-align:left}</style></head><body>${html}<script>setTimeout(()=>print(),500)<\/script></body></html>`); w.document.close(); }
 function payslip(id){ printWin('Payslip',slipHtml(id)); }
 function payslipAll(){ printWin('Payslips',S.periods[month].items.map(i=>slipHtml(i.employeeId)).join('')); }
 
@@ -916,14 +1193,13 @@ function vRep(){
   const list=Object.entries(REPORTS).filter(([k,v])=>!v.sal||canFin()); if(!list.some(([k])=>k===UI.rep)) UI.rep=list[0][0];
   const r=buildReport(UI.rep); const fmtc=(v,i)=>r.num.includes(i)&&typeof v==='number'?(Number.isInteger(v)?R(v):v.toFixed(1)):esc(v);
   const tot=r.total&&r.rows.length?r.cols.map((c,i)=>i===0?'សរុប':(r.num.includes(i)&&(r.skip===undefined||i>=r.skip)?r.rows.reduce((s,x)=>s+(+x[i]||0),0):'')):null;
-  return `<div class="card"><h2>របាយការណ៍ <span class="sp"></span><button class="b g sm" onclick="repCSV()">⬇ Excel/CSV</button> <button class="b sm" onclick="repPrint()">🖨 បោះពុម្ព/PDF</button></h2>
+  return `<div class="card"><h2>របាយការណ៍ <span class="sp"></span><button class="b g sm" onclick="repXlsx()">⬇ Excel</button> <button class="b g sm" onclick="repCSV()">CSV</button> <button class="b sm" onclick="repPrint()">🖨 បោះពុម្ព/PDF</button></h2>
   <div class="row"><label>ជ្រើសរបាយការណ៍<select onchange="UI.rep=this.value;render()">${list.map(([k,v])=>`<option value="${k}" ${k===UI.rep?'selected':''}>${v.t}</option>`).join('')}</select></label><span class="tag info">${mkh(month)}</span> ${S.periods[month]?`<span class="tag ok">${S.periods[month].status}</span>`:'<span class="tag warn">ព្រាង (មិនទាន់គណនា)</span>'}</div>
   ${r.note?`<div class="note info">${r.note}</div>`:''}<div class="scroll" id="repArea"><h3 style="margin:6px 0">${REPORTS[UI.rep].t} — ${esc(S.settings.company)} — ${mkh(month)}</h3><table><tr>${r.cols.map((c,i)=>`<th class="${r.num.includes(i)?'n':''}">${c}</th>`).join('')}</tr>
   ${r.rows.map(x=>`<tr>${x.map((v,i)=>`<td class="${r.num.includes(i)?'n':''}">${fmtc(v,i)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${r.cols.length}" class="empty">គ្មានទិន្នន័យ</td></tr>`}
   ${tot?`<tfoot><tr>${tot.map((v,i)=>`<td class="${r.num.includes(i)?'n':''}">${v===''?'':(typeof v==='number'?(Number.isInteger(v)?R(v):v.toFixed(1)):v)}</td>`).join('')}</tr></tfoot>`:''}</table></div></div>`;
 }
 function repCSV(){ const r=buildReport(UI.rep); download(`${UI.rep}-${month}.csv`,csvText([r.cols,...r.rows]),'text/csv'); }
-function repPrint(){ printWin(REPORTS[UI.rep].t,document.getElementById('repArea').innerHTML); }
 
 /* ========== Flowchart ========== */
 function vFlow(){
@@ -952,7 +1228,7 @@ function vFlow(){
 }
 
 /* ========== ការកំណត់ ========== */
-function vSet(){
+function setRatesOld(){
   const s=S.settings;
   return `<div class="card"><h2>ការកំណត់ប្រព័ន្ធ</h2><div class="note"><b>ការសន្មត៖</b> អត្រា OT, NSSF, ពិដាន, តារាងពន្ធ និងការកាត់បន្ថយអ្នកពឹងផ្អែក ខាងក្រោមជាតម្លៃលំនាំដើម។ សូមផ្ទៀងផ្ទាត់ជាមួយច្បាប់ការងារ/NSSF/អគ្គនាយកដ្ឋានពន្ធដារបច្ចុប្បន្ន មុនប្រើពិតប្រាកដ។ ការកែមិនប៉ះពាល់ខែដែលបាន Lock (មាន snapshot)។</div>
   <div class="f"><label class="wide">ឈ្មោះក្រុមហ៊ុន/រោងចក្រ<input id="c_co" value="${esc(s.company)}"></label>
@@ -970,6 +1246,194 @@ function vSet(){
   <button class="b bad" onclick="if(confirm('លុបទិន្នន័យទាំងអស់ និងចាប់ផ្តើមទទេ?')){startEmpty()}">លុបទាំងអស់</button></p>
   <p style="font-size:12px;color:var(--mute)">ទិន្នន័យរក្សាក្នុង browser នេះប៉ុណ្ណោះ។ សូមបម្រុងទុកជាប្រចាំ។ សិទ្ធិតាម role នៅទីនេះគ្រាន់តែលាក់ UI មិនមែនសុវត្ថិភាពពិតទេ — សុវត្ថិភាពពិតត្រូវប្រើ Supabase (ផ្ទាំង "ប្រព័ន្ធ/SQL")។</p></div>`;
 }
+
+/* ========== ឧបករណ៍ជំនួយ: នាំចេញ Excel / បោះពុម្ព ========== */
+const csvSafe=v=>typeof v==='string'&&/^[=+\-@\t\r]/.test(v)?"'"+v:v;   // ការពារ CSV formula injection
+const dlBlob=(name,blob)=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); };
+const xlsxDownload=(file,sheet,rows,boldRows)=>{ dlBlob(file,Engine.xlsxBlob(sheet,rows,{boldRows:boldRows||[]})); log('នាំចេញ Excel',file); };
+function userBox(){ document.getElementById('userBox').innerHTML=`${me.role==='admin'?`<label>មើលជា <select onchange="setViewAs(this.value)">${Object.keys(PERM).map(r=>`<option ${r===role?'selected':''}>${r}</option>`).join('')}</select></label>`:''}<span class="tag info">👤 ${esc(me.name)} · ${esc(me.role)}</span><button class="b g sm" title="ប្តូរពាក្យសម្ងាត់" onclick="pwForm('${me.id}')">🔑</button><button class="b g sm" onclick="logout()">ចាកចេញ</button>`; }
+const setViewAs=r=>{ viewAs=r===me.role?'':r; role=viewAs||me.role; if(!can(tab)) tab=PERM[role][0]; render(); };
+
+/* ========== ការបែងចែកក្រដាសប្រាក់ ========== */
+function denomData(ym,includeAll){
+  const items=getItems(ym), s=S.settings, rate=s.exchangeRate;
+  const dK=s.denomKHR.filter(d=>d.on).map(d=>d.v).sort((a,b)=>b-a), dU=s.denomUSD.filter(d=>d.on).map(d=>d.v).sort((a,b)=>b-a);
+  const bK=Engine.makeBreaker(dK), bU=Engine.makeBreaker(dU), rows=[], totK={}, totU={}, T={net:0,usd:0,khr:0,count:0,rest:0};
+  items.forEach(i=>{ const e=empOf(i.employeeId); if(!e||i.net<=0) return; if(!includeAll&&e.payMethod!=='cash') return;
+    const sp=Engine.splitCurrency(i.net,rate,e.payCurrency||s.payMode), u=bU(sp.usd), k=bK(sp.khr);
+    const rest=k.rest+u.rest*rate; rows.push({code:e.code,name:e.nameKm,net:i.net,usd:sp.usd,khr:sp.khr,u:u.notes,k:k.notes,count:u.count+k.count,rest});
+    Object.entries(u.notes).forEach(([d,c])=>totU[d]=(totU[d]||0)+c); Object.entries(k.notes).forEach(([d,c])=>totK[d]=(totK[d]||0)+c);
+    T.net+=i.net; T.usd+=sp.usd; T.khr+=sp.khr; T.count+=u.count+k.count; T.rest+=rest; });
+  return {dK,dU,rows,totK,totU,T};
+}
+function denomTable(d){
+  const hdr=['កូដ','ឈ្មោះ','ប្រាក់សុទ្ធ ៛','USD $','KHR ៛',...d.dU.map(v=>'$'+v),...d.dK.map(v=>R(v)),'សរុបសន្លឹក','សំណល់ ៛'];
+  const body=d.rows.map(r=>[r.code,r.name,r.net,r.usd,r.khr,...d.dU.map(v=>r.u[v]||0),...d.dK.map(v=>r.k[v]||0),r.count,r.rest]);
+  const tot=['សរុប (ត្រូវរៀបចំ)','',d.T.net,d.T.usd,d.T.khr,...d.dU.map(v=>d.totU[v]||0),...d.dK.map(v=>d.totK[v]||0),d.T.count,d.T.rest];
+  return {hdr,body,tot,nUsd:d.dU.length};
+}
+function payCash(){
+  const d=denomData(month,UI.cashAll), t=denomTable(d), s=S.settings, p=S.periods[month];
+  const bank=getItems(month).filter(i=>{const e=empOf(i.employeeId);return e&&e.payMethod!=='cash'}).length;
+  return `<div class="card"><h2>ការបែងចែកក្រដាសប្រាក់ (សាច់ប្រាក់) — ${mkh(month)} <span class="sp"></span><button class="b g sm" onclick="cashXlsx()">⬇ Excel</button> <button class="b sm" onclick="cashPrint()">🖨 បោះពុម្ព/PDF</button></h2>
+  ${p&&p.status!=='draft'?'':'<div class="note">⚠ ប្រាក់បៀវត្សខែនេះមិនទាន់អនុម័ត — តួលេខអាចប្រែប្រួល។ ត្រូវបោះពុម្ពបន្ទាប់ពីអនុម័ត។</div>'}
+  <div class="row"><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" ${UI.cashAll?'checked':''} onchange="UI.cashAll=this.checked;render()"> រួមទាំងបុគ្គលិកបើកតាមធនាគារ (${bank} នាក់)</label>
+  <span class="tag info">បើកជា: ${s.payMode==='usdkhr'?'ដុល្លារ + រៀល':'រៀល'} @ ${R(s.exchangeRate)}</span> <span class="tag">ក្រដាសប្រើ: $${d.dU.join(', ')} | ៛${d.dK.map(R).join(', ')}</span> <button class="b g sm" onclick="UI.setView='cash';go('set')">កែការកំណត់</button></div>
+  <div class="scroll"><table><tr>${t.hdr.map((h,i)=>`<th class="${i>=2?'n':''}">${h}</th>`).join('')}<th>ហត្ថលេខា</th></tr>
+  ${t.body.map(r=>`<tr>${r.map((v,i)=>`<td class="n" ${i<2?'style="text-align:left"':''}>${i<2?esc(v):(typeof v==='number'?R(v):v)}${''}</td>`).join('')}<td style="min-width:90px"></td></tr>`).join('')||`<tr><td colspan="${t.hdr.length+1}" class="empty">គ្មានបុគ្គលិកបើកសាច់ប្រាក់</td></tr>`}
+  <tfoot><tr>${t.tot.map((v,i)=>`<td class="n" ${i<2?'style="text-align:left"':''}>${typeof v==='number'?R(v):esc(v)}</td>`).join('')}<td></td></tr></tfoot></table></div>
+  <p style="font-size:12px;color:var(--mute)">វិធីគណនា៖ ចំនួនសន្លឹក<b>តិចបំផុត</b>ដែលបូកស្មើនឹងប្រាក់សុទ្ធ (dynamic programming) ក្នុងចំណោមក្រដាសដែលបានបើកក្នុងការកំណត់។ "សំណល់" = ចំនួនដែលមិនអាចបង់បានដោយក្រដាសដែលមាន (គួរតែ 0)។ ជួរ "សរុប" ប្រាប់ចំនួនក្រដាសត្រូវដកពីធនាគារ។</p></div>`;
+}
+const cashRows=()=>{ const t=denomTable(denomData(month,UI.cashAll)); return {t,rows:[[S.settings.company+' — ការបែងចែកក្រដាសប្រាក់ '+mkh(month)],[],t.hdr.concat('ហត្ថលេខា'),...t.body,t.tot]}; };
+function cashXlsx(){ const {rows}=cashRows(); xlsxDownload(`cash-denomination-${month}.xlsx`,'ក្រដាសប្រាក់',rows,[0,2,rows.length-1]); }
+function cashPrint(){ const {t}=cashRows(); printWin('ក្រដាសប្រាក់ '+month,tableHtml(S.settings.company+' — ការបែងចែកក្រដាសប្រាក់ '+mkh(month),t.hdr.concat('ហត្ថលេខា'),t.body.map(r=>r.concat('')),t.tot.concat(''),r=>r>=2&&r<t.hdr.length),true); }
+function tableHtml(title,cols,rows,tot,isNum){
+  return `<h2 style="margin:0">${esc(title)}</h2><p style="color:#666;margin:2px 0 10px;font-size:12px">បោះពុម្ពនៅ ${new Date().toLocaleString()} • ${esc(me?.name||'')}</p><table style="width:100%"><thead><tr>${cols.map((c,i)=>`<th class="${isNum(i)?'n':''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td class="${isNum(i)?'n':''}">${typeof v==='number'?(Number.isInteger(v)?R(v):v.toFixed(1)):esc(v)}</td>`).join('')}</tr>`).join('')}</tbody>${tot?`<tfoot><tr>${tot.map((v,i)=>`<td class="${isNum(i)?'n':''}">${typeof v==='number'?R(v):esc(v)}</td>`).join('')}</tr></tfoot>`:''}</table>`;
+}
+function printWin(title,html,landscape){ const w=window.open('','_blank'); if(!w) return alert('សូមអនុញ្ញាត pop-up');
+  w.document.write(`<html><head><meta charset="utf-8"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer&display=swap" rel="stylesheet"><style>@page{size:A4 ${landscape?'landscape':'portrait'};margin:12mm}body{font-family:'Noto Sans Khmer','Khmer OS',sans-serif;font-size:12px}table{border-collapse:collapse;width:100%}th,td{padding:4px 6px;border-bottom:1px solid #ddd;text-align:left}th{background:#f1f4f9}.n{text-align:right}tfoot td{font-weight:700;background:#f1f4f9;border-top:2px solid #999}</style></head><body>${html}<script>document.fonts&&document.fonts.ready?document.fonts.ready.then(()=>setTimeout(print,300)):setTimeout(print,800)<\/script></body></html>`); w.document.close(); }
+
+/* ========== ការកំណត់ (Tabs) ========== */
+function vSet(){
+  const tabs=[['rates','អត្រា & រូបមន្ត'],['users','អ្នកប្រើ & សុវត្ថិភាព'],['lists','បញ្ជីមេ'],['cash','ក្រដាសប្រាក់ & រូបិយប័ណ្ណ'],['health','សុខភាពប្រព័ន្ធ'],['data','ទិន្នន័យ & បម្រុងទុក']];
+  const body={rates:setRates,users:setUsers,lists:setLists,cash:setCash,health:setHealth,data:setData}[UI.setView]();
+  return `<div class="tabs">${tabs.map(([k,l])=>`<button class="${UI.setView===k?'on':''}" onclick="UI.setView='${k}';render()">${l}</button>`).join('')}</div>${body}`;
+}
+function setRates(){ const h=setRatesOld(); const i=h.indexOf('<div class="card"><h2>ទិន្នន័យ</h2>'); return i>0?h.slice(0,i):h; }
+
+/* --- អ្នកប្រើ --- */
+function setUsers(){
+  const sec=S.settings.security, now=Date.now();
+  const matrix=NAV.flatMap(g=>g[1]).map(([k,ic,l])=>`<tr><td>${ic} ${l}</td>${Object.keys(PERM).map(r=>`<td style="text-align:center">${PERM[r].includes(k)?'✓':''}</td>`).join('')}</tr>`).join('');
+  return `<div class="card"><h2>អ្នកប្រើប្រាស់ <span class="tag">${S.users.length}</span><span class="sp"></span><button class="b sm" onclick="userForm()">＋ បង្កើតអ្នកប្រើ</button></h2>
+  <div class="note info">ការចូលប្រើនេះដំណើរការក្នុង browser តែមួយប៉ុណ្ណោះ (មិនទាន់ចែករំលែកទិន្នន័យរវាងកុំព្យូទ័រច្រើនទេ) ហើយជាការការពារកម្រិតមូលដ្ឋាន — អ្នកមានចំណេះដឹងបច្ចេកទេសដែលចូលដល់ browser នេះអាចកាត់វាបាន។ សម្រាប់ប្រើច្រើនកុំព្យូទ័រ និងសុវត្ថិភាពពិត ត្រូវភ្ជាប់ Supabase។</div>
+  <div class="scroll"><table><tr><th>Username</th><th>ឈ្មោះ</th><th>Role</th><th>ស្ថានភាព</th><th>ចូលចុងក្រោយ</th><th></th></tr>${S.users.map(u=>`<tr><td><b>${esc(u.username)}</b>${u.id===me.id?' <span class="tag info">អ្នក</span>':''}${u.demo?' <span class="tag warn">ពាក្យសម្ងាត់ demo</span>':''}</td><td>${esc(u.name)}</td><td>${esc(u.role)}</td>
+  <td>${u.active?'<span class="tag ok">សកម្ម</span>':'<span class="tag bad">បិទ</span>'}${u.lockUntil>now?' <span class="tag bad">ចាក់សោ</span>':''}</td><td>${u.lastLogin?u.lastLogin.slice(0,16).replace('T',' '):'—'}</td>
+  <td style="white-space:nowrap"><button class="b g sm" onclick="userForm('${u.id}')">កែ</button> <button class="b g sm" onclick="pwForm('${u.id}')">ពាក្យសម្ងាត់</button> ${u.lockUntil>now?`<button class="b g sm" onclick="unlockUser('${u.id}')">ដោះសោ</button> `:''}<button class="b g sm" onclick="toggleUser('${u.id}')">${u.active?'បិទ':'បើក'}</button> <button class="b bad sm" onclick="delUser('${u.id}')">លុប</button></td></tr>`).join('')}</table></div></div>
+  <div class="cols"><div class="card"><h2>សុវត្ថិភាពការចូល</h2><div class="f"><label>ផុតម៉ោងអសកម្ម (នាទី)<input type="number" id="sc_idle" value="${sec.idleMin}"></label><label>ចូលខុសអតិបរមា (ដង)<input type="number" id="sc_fail" value="${sec.maxFails}"></label><label>ចាក់សោ (នាទី)<input type="number" id="sc_lock" value="${sec.lockMin}"></label><label>ប្រវែងពាក្យសម្ងាត់អប្បបរមា<input type="number" id="sc_pw" value="${sec.minPwLen}"></label></div><p><button class="b" onclick="saveSec()">រក្សាទុក</button></p></div>
+  <div class="card"><h2>តារាងសិទ្ធិតាម Role</h2><div class="scroll"><table><tr><th>ម៉ូឌុល</th>${Object.keys(PERM).map(r=>`<th style="text-align:center">${r}</th>`).join('')}</tr>${matrix}</table></div></div></div>`;
+}
+function saveSec(){ const n=id=>Math.round(+val(id)); const sec={idleMin:n('sc_idle'),maxFails:n('sc_fail'),lockMin:n('sc_lock'),minPwLen:n('sc_pw')};
+  if(sec.idleMin<1||sec.maxFails<1||sec.lockMin<1||sec.minPwLen<6) return alert('តម្លៃមិនត្រឹមត្រូវ (ពាក្យសម្ងាត់ ≥ 6 តួ)'); S.settings.security=sec; log('កែសុវត្ថិភាព',JSON.stringify(sec)); save(); alert('បានរក្សាទុក'); render(); }
+
+/* --- បញ្ជីមេ --- */
+const LISTS=[['depts','ផ្នែក / ខ្សែចង្វាក់',e=>e.dept],['positions','តួនាទី',e=>e.position],['contracts','ប្រភេទកិច្ចសន្យា',e=>e.contract],['banks','ធនាគារ / Wing',e=>e.bank]];
+function setLists(){
+  return `<div class="note info">បញ្ជីទាំងនេះជាជម្រើសក្នុងទម្រង់បុគ្គលិក (និងបន្ថែមស្វ័យប្រវត្តិពេលនាំចូល)។ ការលុបចេញពីបញ្ជីមិនប៉ះតម្លៃរបស់បុគ្គលិកដែលមានស្រាប់ទេ។</div><div class="cols">`+
+  LISTS.map(([k,t,f])=>`<div class="card"><h2>${t} <span class="tag">${S.lists[k].length}</span></h2><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${S.lists[k].map((v,i)=>{ const n=S.employees.filter(e=>f(e)===v).length; return `<span class="tag" style="padding:4px 10px">${esc(v)} <small>(${n})</small> <a href="#" style="color:var(--bad);text-decoration:none" onclick="listDel('${k}',${i});return false">✕</a></span>`; }).join('')||'<span class="empty">ទទេ</span>'}</div>
+  <div class="row"><label><input id="li_${k}" placeholder="បន្ថែមថ្មី" onkeydown="if(event.key==='Enter')listAdd('${k}')"></label><button class="b sm" onclick="listAdd('${k}')">＋</button></div></div>`).join('')+
+  `</div><div class="card"><h2>ប្រភេទប្រាក់ឧបត្ថម្ភ <span class="tag">${S.lists.allowTypes.length}</span></h2><table><tr><th>ឈ្មោះ</th><th class="n">ចំនួនលំនាំដើម (៛)</th><th>ជាប់ពន្ធ</th><th></th></tr>${S.lists.allowTypes.map((a,i)=>`<tr><td>${esc(a.name)}</td><td class="n">${R(a.amount)}</td><td>${a.taxable?'<span class="tag warn">ជាប់ពន្ធ</span>':'<span class="tag">មិនជាប់ពន្ធ</span>'}</td><td><button class="b g sm" onclick="allowDel(${i})">លុប</button></td></tr>`).join('')}</table>
+  <div class="row" style="margin-top:10px"><label>ឈ្មោះ<input id="al_n"></label><label>ចំនួន (៛)<input type="number" id="al_a"></label><label>ជាប់ពន្ធ<select id="al_t"><option value="0">ទេ</option><option value="1">បាទ/ចាស</option></select></label><button class="b" onclick="allowAdd()">＋ បន្ថែម</button></div></div>`;
+}
+function listAdd(k){ const v=val('li_'+k).trim(); if(!v) return; if(S.lists[k].includes(v)) return alert('មានរួចហើយ'); S.lists[k].push(v); log('បញ្ជីមេ','បន្ថែម '+k+': '+v); save(); render(); }
+function listDel(k,i){ const v=S.lists[k][i], f=LISTS.find(x=>x[0]===k)[2], n=S.employees.filter(e=>f(e)===v).length; if(n&&!confirm(`"${v}" កំពុងប្រើដោយបុគ្គលិក ${n} នាក់។ លុបចេញពីបញ្ជីប៉ុណ្ណោះ?`)) return; S.lists[k].splice(i,1); log('បញ្ជីមេ','លុប '+k+': '+v); save(); render(); }
+function allowAdd(){ const n=val('al_n').trim(), a=Math.round(+val('al_a')); if(!n||!(a>0)) return alert('បំពេញឈ្មោះ និងចំនួន'); if(S.lists.allowTypes.some(x=>x.name===n)) return alert('មានរួចហើយ'); S.lists.allowTypes.push({name:n,amount:a,taxable:val('al_t')==='1'}); log('ប្រភេទប្រាក់ឧបត្ថម្ភ','បន្ថែម '+n); save(); render(); }
+function allowDel(i){ const a=S.lists.allowTypes[i]; if(!confirm('លុប '+a.name+'?')) return; S.lists.allowTypes.splice(i,1); log('ប្រភេទប្រាក់ឧបត្ថម្ភ','លុប '+a.name); save(); render(); }
+
+/* --- ក្រដាសប្រាក់ & រូបិយប័ណ្ណ --- */
+function setCash(){
+  const s=S.settings;
+  return `<div class="card"><h2>ក្រដាសប្រាក់ដែលប្រើបើកប្រាក់ខែ</h2><div class="note info">ធីកតែក្រដាសដែលរោងចក្រមានពិតប្រាកដ។ ប្រព័ន្ធនឹងគណនាចំនួនសន្លឹក<b>តិចបំផុត</b>ពីក្រដាសដែលបានធីក ឧ. ២៥៣,០០០ ៛ = ៥០,០០០×៥ + ២,០០០×១ + ១,០០០×១។</div>
+  <div class="row"><label>រូបិយប័ណ្ណបើកប្រាក់ (លំនាំដើម)<select id="cs_mode"><option value="khr" ${s.payMode==='khr'?'selected':''}>រៀលតែប៉ុណ្ណោះ</option><option value="usdkhr" ${s.payMode==='usdkhr'?'selected':''}>ដុល្លារ (ចំនួនគត់) + រៀលសល់</option></select></label><label>អត្រា ៛/$ (ប្រើក្នុងការបែងចែក)<input type="number" id="cs_rate" value="${s.exchangeRate}"></label></div>
+  <div class="cols"><div><h3 style="margin:0 0 6px;font-size:13px">ក្រដាសរៀល (៛)</h3>${s.denomKHR.map((d,i)=>`<label style="display:inline-flex;gap:5px;align-items:center;margin:0 14px 6px 0"><input type="checkbox" id="dk_${i}" ${d.on?'checked':''}> ${R(d.v)}</label>`).join('')}</div>
+  <div><h3 style="margin:0 0 6px;font-size:13px">ក្រដាសដុល្លារ ($)</h3>${s.denomUSD.map((d,i)=>`<label style="display:inline-flex;gap:5px;align-items:center;margin:0 14px 6px 0"><input type="checkbox" id="du_${i}" ${d.on?'checked':''}> $${d.v}</label>`).join('')}</div></div>
+  <p><button class="b" onclick="saveCash()">រក្សាទុក</button></p></div>
+  <div class="card"><h2>ម៉ាស៊ីនគិតលេខសាកល្បង</h2><div class="row"><label>ប្រាក់សុទ្ធ (៛)<input type="number" id="cc_amt" value="253000"></label><button class="b" onclick="cashCalc()">បែងចែក</button></div><div id="cc_out"></div></div>`;
+}
+function saveCash(){ const s=S.settings; s.denomKHR.forEach((d,i)=>d.on=document.getElementById('dk_'+i).checked); s.denomUSD.forEach((d,i)=>d.on=document.getElementById('du_'+i).checked);
+  if(!s.denomKHR.some(d=>d.on)) return alert('ត្រូវមានក្រដាសរៀលយ៉ាងតិច ១ ប្រភេទ'); s.payMode=val('cs_mode'); const r=+val('cs_rate'); if(!(r>0)) return alert('អត្រាមិនត្រឹមត្រូវ'); s.exchangeRate=r;
+  if(s.payMode==='usdkhr'&&r%100) alert('ព្រមាន៖ អត្រាមិនគុណនឹង 100 — សំណល់រៀលអាចមិនបង្គត់ជា 100');
+  log('កែក្រដាសប្រាក់','mode='+s.payMode); save(); alert('បានរក្សាទុក'); render(); }
+function cashCalc(){ const s=S.settings, amt=Math.round(+val('cc_amt')), sp=Engine.splitCurrency(amt,s.exchangeRate,s.payMode);
+  const k=Engine.makeBreaker(s.denomKHR.filter(d=>d.on).map(d=>d.v))(sp.khr), u=Engine.makeBreaker(s.denomUSD.filter(d=>d.on).map(d=>d.v))(sp.usd);
+  const fmt=(n,sym)=>Object.entries(n).sort((a,b)=>b[0]-a[0]).map(([d,c])=>`${sym==='$'?'$'+d:R(d)+' ៛'} × ${c}`).join(' + ')||'—';
+  document.getElementById('cc_out').innerHTML=`<p><b>${R(amt)} ៛</b>${sp.usd?` = <b>$${sp.usd}</b> + <b>${R(sp.khr)} ៛</b>`:''}</p>${sp.usd?`<p>ដុល្លារ: ${fmt(u.notes,'$')} <small>(${u.count} សន្លឹក)</small></p>`:''}<p>រៀល: ${fmt(k.notes,'៛')} <small>(${k.count} សន្លឹក)</small></p>${k.rest?`<p style="color:var(--bad)">សំណល់ដែលបង់មិនបាន: ${R(k.rest)} ៛</p>`:''}`; }
+
+/* --- សុខភាពប្រព័ន្ធ --- */
+function healthChecks(){
+  const out=[], add=(lvl,title,detail,go)=>out.push({lvl,title,detail,go}), s=S.settings, td=todayStr();
+  // សុវត្ថិភាព
+  add(activeAdmins().length?'ok':'bad','Admin សកម្ម',activeAdmins().length?`${activeAdmins().length} នាក់`:'គ្មាន Admin សកម្ម!','set:users');
+  const demoU=S.users.filter(u=>u.demo); add(demoU.length?'warn':'ok','ពាក្យសម្ងាត់ demo',demoU.length?`${demoU.length} គណនីនៅប្រើ demo1234 — ប្តូរ ឬលុបមុនប្រើពិត`:'គ្មាន','set:users');
+  add(s.security.idleMin<=60?'ok':'warn','ផុតម៉ោងអសកម្ម',s.security.idleMin+' នាទី','set:users');
+  const lb=S.meta.lastBackup, age=lb?(Date.now()-new Date(lb))/864e5:null; add(lb?(age>7?'warn':'ok'):'warn','បម្រុងទុកទិន្នន័យ',lb?`ចុងក្រោយ ${lb.slice(0,10)} (${Math.floor(age)} ថ្ងៃមុន)`:'មិនទាន់ធ្លាប់បម្រុងទុក — ទិន្នន័យមានតែក្នុង browser នេះ','set:data');
+  // ទិន្នន័យបុគ្គលិក
+  const dupC=S.employees.length-new Set(S.employees.map(e=>e.code)).size; add(dupC?'bad':'ok','កូដបុគ្គលិកស្ទួន',dupC?dupC+' ស្ទួន':'គ្មាន','emp');
+  const badEmp=S.employees.filter(e=>!(e.baseSalary>0)||!S.shifts.some(x=>x.id===e.shiftId)); add(badEmp.length?'bad':'ok','បុគ្គលិកខ្វះប្រាក់ខែ/វេន',badEmp.length?badEmp.map(e=>e.code).slice(0,8).join(', '):'គ្មាន','emp');
+  const noAcc=S.employees.filter(e=>e.status==='active'&&e.payMethod==='bank'&&!e.account); add(noAcc.length?'warn':'ok','បើកធនាគារតែខ្វះលេខគណនី',noAcc.length?noAcc.map(e=>e.code).slice(0,8).join(', '):'គ្មាន','emp');
+  const exp=S.employees.filter(e=>e.status==='active'&&e.endDate&&e.endDate<td); add(exp.length?'warn':'ok','បុគ្គលិកសកម្មតែផុតកិច្ចសន្យារួច',exp.length?exp.map(e=>e.code).join(', '):'គ្មាន','emp');
+  // វត្តមាន
+  const ids=new Set(S.employees.map(e=>e.id)), orphan=S.attendance.filter(a=>!ids.has(a.empId)).length; add(orphan?'bad':'ok','វត្តមានគ្មានម្ចាស់',orphan?orphan+' កំណត់ត្រា':'គ្មាន','att');
+  const seen=new Set(); let dupA=0; S.attendance.forEach(a=>{ const k=a.empId+'|'+a.date; if(seen.has(k)) dupA++; seen.add(k); }); add(dupA?'bad':'ok','វត្តមានស្ទួន (បុគ្គលិក+ថ្ងៃ)',dupA?dupA+' ស្ទួន':'គ្មាន','att');
+  const rv=S.attendance.filter(a=>a.review).length; add(rv?'warn':'ok','វត្តមានខ្វះម៉ោងចេញ/ចូល (ត្រូវពិនិត្យ)',rv?rv+' កំណត់ត្រា — រារាំងការអនុម័តប្រាក់បៀវត្ស':'គ្មាន','att');
+  const long=S.attendance.filter(a=>a.status==='present'&&a.in&&a.out&&Engine.spanMinutes(a.in,a.out)>16*60).length; add(long?'warn':'ok','ម៉ោងធ្វើការលើស ១៦ ម៉ោង/ថ្ងៃ',long?long+' កំណត់ត្រា (ពិនិត្យការ scan)':'គ្មាន','att');
+  add(s.holidays.length?'ok':'warn','ថ្ងៃបុណ្យជាតិ',s.holidays.length?s.holidays.length+' ថ្ងៃ':'មិនទាន់បញ្ចូល — OT ថ្ងៃបុណ្យនឹងគិតខុស (បញ្ចូលតាមប្រកាសរបស់ក្រសួង)','set:rates');
+  // ប្រាក់បៀវត្ស និងគណនេយ្យ
+  const pm=Object.keys(S.periods).sort(), stale=[]; const prevM=(()=>{const [y,m]=td.slice(0,7).split('-').map(Number);const d=new Date(y,m-2,1);return d.getFullYear()+'-'+pad2(d.getMonth()+1);})();
+  const attMonths=[...new Set(S.attendance.map(a=>a.date.slice(0,7)))]; attMonths.filter(m=>m<prevM&&!S.periods[m]).forEach(m=>stale.push(m)); pm.filter(m=>m<prevM&&S.periods[m].status==='draft').forEach(m=>stale.push(m));
+  add(stale.length?'warn':'ok','ខែចាស់មិនទាន់បិទ',stale.length?stale.join(', '):'គ្មាន','pay');
+  const unb=S.journal.filter(j=>j.lines.reduce((a,l)=>a+l.dr,0)!==j.lines.reduce((a,l)=>a+l.cr,0)); add(unb.length?'bad':'ok','Journal មិនតុល្យ',unb.length?unb.map(j=>j.ref).join(', '):'គ្រប់ Journal តុល្យ','acct');
+  const nos=pm.filter(m=>['locked','paid'].includes(S.periods[m].status)&&!S.periods[m].rules); add(nos.length?'bad':'ok','ខែ Lock គ្មាន snapshot អត្រា',nos.length?nos.join(', '):'គ្មាន','pay');
+  const mism=S.liabs.filter(l=>{ const a=l.type==='NSSF'?'2110':'2120'; const j=S.journal.find(x=>x.ref==='PAYROLL-'+l.month); const cr=j?j.lines.filter(x=>x.acct===a).reduce((s,x)=>s+x.cr,0):0; return cr!==l.amount; }); add(mism.length?'bad':'ok','បំណុល NSSF/ពន្ធ ត្រូវនឹង Journal',mism.length?mism.map(l=>l.type+' '+l.month).join(', '):'ត្រូវគ្នា','acct');
+  const od=S.liabs.filter(l=>!l.paid&&l.due<td); add(od.length?'bad':'ok','បំណុលស្ថាប័នហួសកំណត់',od.length?od.map(l=>l.type+' '+l.month).join(', '):'គ្មាន','acct');
+  // ការកំណត់
+  const tb=s.taxBrackets; let tbOk=tb.every((b,i)=>b.rate>=0&&b.rate<=1&&(i===0?b.from===0:b.from===tb[i-1].to))&&tb[tb.length-1].to==null; add(tbOk?'ok':'bad','តារាងពន្ធត្រឹមត្រូវ',tbOk?tb.length+' ជណ្តើរ បន្តគ្នា':'ជណ្តើរមិនបន្តគ្នា ឬខ្វះជណ្តើរចុងក្រោយ','set:rates');
+  const setBad=[]; if(Object.values(s.otMult).some(m=>m<1)) setBad.push('មេគុណ OT < 1'); if(s.nssf.empRate<0||s.nssf.empRate>0.2||s.nssf.erRate<0||s.nssf.erRate>0.3) setBad.push('អត្រា NSSF ខុសប្រក្រតី'); if(s.workDays<20||s.workDays>31) setBad.push('ថ្ងៃធ្វើការ/ខែ'); if(!(s.hoursPerDay>0&&s.hoursPerDay<=12)) setBad.push('ម៉ោង/ថ្ងៃ'); if(!(s.exchangeRate>0)) setBad.push('អត្រាប្តូរប្រាក់');
+  add(setBad.length?'bad':'ok','តម្លៃការកំណត់សមហេតុផល',setBad.join(', ')||'ត្រឹមត្រូវ','set:rates');
+  const dk=s.denomKHR.filter(d=>d.on).map(d=>d.v), g=(a,b)=>b?g(b,a%b):a, unit=dk.length?dk.reduce(g,0):0; add(unit&&s.roundTo%unit===0?'ok':'warn','ក្រដាសតូចបំផុត ត្រូវនឹងការបង្គត់ប្រាក់សុទ្ធ',unit?`ក្រដាសតូចបំផុត ${R(unit)} ៛, បង្គត់ ${R(s.roundTo)} ៛`:'មិនមានក្រដាសរៀល','set:cash');
+  add(s.errlog?.length||S.errlog.length?'warn':'ok','កំហុសកម្មវិធី (error log)',S.errlog.length?S.errlog.length+' កំហុស — មើលខាងក្រោម':'គ្មាន','set:health');
+  return out;
+}
+function setHealth(){
+  const hs=healthChecks(), c={ok:0,warn:0,bad:0}; hs.forEach(h=>c[h.lvl]++);
+  const goBtn=h=>{ if(!h.go) return ''; const [t,v]=h.go.split(':'); return `<button class="b g sm" onclick="${v?`UI.setView='${v}';`:''}go('${t}')">ទៅ →</button>`; };
+  const bytes=(()=>{ try{ return JSON.stringify(S).length; }catch(e){ return 0; } })(); setTimeout(updateStorage,30);
+  return `<div class="kpis"><div class="kpi" style="--c:#16a34a"><span>ជាប់</span><b>${c.ok}</b></div><div class="kpi" style="--c:#b45309"><span>ព្រមាន</span><b>${c.warn}</b></div><div class="kpi" style="--c:#b91c1c"><span>បញ្ហា</span><b>${c.bad}</b></div>
+  <div class="kpi" style="--c:#2563eb"><span>ទំហំទិន្នន័យ</span><b>${(bytes/1048576).toFixed(2)} MB</b><small id="stor">…</small></div></div>
+  <div class="card"><h2>ការត្រួតពិនិត្យសុខភាពប្រព័ន្ធ <span class="sp"></span><button class="b sm" onclick="render()">🔄 ពិនិត្យម្តងទៀត</button></h2><table><tr><th></th><th>ចំណុចត្រួតពិនិត្យ</th><th>លទ្ធផល</th><th></th></tr>${[...hs].sort((a,b)=>({bad:0,warn:1,ok:2}[a.lvl]-{bad:0,warn:1,ok:2}[b.lvl])).map(h=>`<tr><td><span class="tag ${h.lvl}">${{ok:'✓ ជាប់',warn:'⚠ ព្រមាន',bad:'✗ បញ្ហា'}[h.lvl]}</span></td><td>${esc(h.title)}</td><td>${esc(h.detail)}</td><td>${goBtn(h)}</td></tr>`).join('')}</table></div>
+  <div class="cols"><div class="card"><h2>ចំនួនទិន្នន័យ</h2><table>${[['បុគ្គលិក',S.employees.length],['កំណត់ត្រាវត្តមាន',S.attendance.length],['ខែប្រាក់បៀវត្ស',Object.keys(S.periods).length],['Journal',S.journal.length],['កំណត់ហេតុ',S.audit.length],['អ្នកប្រើ',S.users.length],['ការរក្សាទុកចុងក្រោយ',lastSaved?new Date(lastSaved).toLocaleTimeString():'—']].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('')}</table></div>
+  <div class="card"><h2>កំហុសកម្មវិធី (១០ ចុងក្រោយ) <span class="sp"></span><button class="b g sm" onclick="S.errlog=[];save();render()">សម្អាត</button></h2>${S.errlog.slice(0,10).map(e=>`<div style="font-size:12px;border-bottom:1px solid var(--line);padding:4px 0"><span style="color:var(--mute)">${e.at.slice(5,16).replace('T',' ')}</span> ${esc(e.msg)}</div>`).join('')||'<div class="empty">✅ គ្មានកំហុស</div>'}</div></div>`;
+}
+function updateStorage(){ const el=document.getElementById('stor'); if(!el) return; if(navigator.storage?.estimate) navigator.storage.estimate().then(e=>{ const q=document.getElementById('stor'); if(q) q.textContent=`browser ប្រើ ${(e.usage/1048576).toFixed(1)} MB / កូតា ${(e.quota/1048576).toFixed(0)} MB`; }); else el.textContent='មិនស្គាល់កូតា'; }
+
+/* --- ទិន្នន័យ & បម្រុងទុក --- */
+function setData(){
+  return `<div class="card"><h2>បម្រុងទុក និងស្ដារ</h2><p><button class="b" onclick="exportBackup()">⬇ បម្រុងទុកទាំងអស់ (JSON)</button> <label style="display:inline-block">ស្ដារពី JSON៖ <input type="file" accept=".json" onchange="importBackup(this)"></label></p>
+  <p style="font-size:12px;color:var(--mute)">បម្រុងទុកចុងក្រោយ៖ ${S.meta.lastBackup?S.meta.lastBackup.slice(0,16).replace('T',' '):'មិនទាន់ធ្លាប់'}។ ឯកសារបម្រុងទុកមានទិន្នន័យបុគ្គលិក និងហាមចែកចាយ។ ការស្ដារនឹងជំនួសទិន្នន័យបច្ចុប្បន្នទាំងអស់។ ឯកសារបម្រុងទុកមិនមានពាក្យសម្ងាត់ជាអក្សរច្បាស់ទេ (មាន hash ប៉ុណ្ណោះ)។</p></div>
+  <div class="card"><h2>ទិន្នន័យសាកល្បង / លុប</h2><p><button class="b g" onclick="if(confirm('ជំនួសទិន្នន័យទាំងអស់ដោយទិន្នន័យសាកល្បង?')){loadDemo();save();alert('រួចរាល់ — ពាក្យសម្ងាត់ demo1234');logout()}">ផ្ទុកទិន្នន័យសាកល្បង</button>
+  <button class="b bad" onclick="wipeAll()">🗑 លុបទាំងអស់ ចាប់ផ្តើមទទេ</button></p></div>`;
+}
+function exportBackup(){ S.meta.lastBackup=new Date().toISOString(); log('បម្រុងទុកទិន្នន័យ',''); save(); dlBlob(`hr-payroll-backup-${todayStr()}.json`,new Blob([JSON.stringify(S)],{type:'application/json'})); render(); }
+function importBackup(inp){ const f=inp.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.employees||!d.settings||!d.users) throw 0; if(!confirm('ជំនួសទិន្នន័យបច្ចុប្បន្នទាំងអស់ដោយឯកសារបម្រុងទុក? (នឹងចាកចេញ)')) return; S=ensureShape(d); log('ស្ដារទិន្នន័យ',f.name); save(); logout(); }catch(e){ alert('ឯកសារមិនត្រឹមត្រូវ'); } }; r.readAsText(f); }
+function wipeAll(){ if(!confirm('លុបទិន្នន័យទាំងអស់ (បុគ្គលិក វត្តមាន ប្រាក់បៀវត្ស អ្នកប្រើ) ជាអចិន្ត្រៃយ៍?')) return; if(prompt('វាយពាក្យ DELETE ដើម្បីបញ្ជាក់')!=='DELETE') return; sessionStorage.removeItem('hrp_sess'); me=null; startEmpty(); }
+
+/* ========== កំណត់ហេតុ ========== */
+function vAudit(){
+  const q=UI.logQ.toLowerCase(), users=[...new Set(S.audit.map(a=>a.user))];
+  const list=S.audit.filter(a=>(!UI.logUser||a.user===UI.logUser)&&(!q||(a.action+' '+a.detail).toLowerCase().includes(q))&&(!UI.logFrom||a.at.slice(0,10)>=UI.logFrom)&&(!UI.logTo||a.at.slice(0,10)<=UI.logTo));
+  const rows=[['ពេល','អ្នកប្រើ','role','សកម្មភាព','លម្អិត'],...list.map(a=>[a.at.replace('T',' ').slice(0,19),a.user||'',a.role||'',a.action,a.detail])];
+  window._logRows=rows;
+  return `<div class="card"><h2>កំណត់ហេតុសកម្មភាព <span class="tag">${list.length}/${S.audit.length}</span><span class="sp"></span><button class="b g sm" onclick="xlsxDownload('audit-log.xlsx','Audit',window._logRows,[0])">⬇ Excel</button> <button class="b g sm" onclick="download('audit-log.csv',csvText(window._logRows),'text/csv')">CSV</button></h2>
+  <div class="row"><label>ស្វែងរក<input value="${esc(UI.logQ)}" onchange="UI.logQ=this.value;render()"></label><label>អ្នកប្រើ<select onchange="UI.logUser=this.value;render()"><option value="">ទាំងអស់</option>${users.map(u=>`<option ${u===UI.logUser?'selected':''}>${esc(u)}</option>`).join('')}</select></label>
+  <label>ពី<input type="date" value="${UI.logFrom}" onchange="UI.logFrom=this.value;render()"></label><label>ដល់<input type="date" value="${UI.logTo}" onchange="UI.logTo=this.value;render()"></label></div>
+  <div class="note info">កំណត់ហេតុមិនអាចកែ ឬលុបពី UI បានទេ (រក្សា ៥,០០០ ចុងក្រោយ)។ ការចូល/ចាក់សោ/ការកែអ្នកប្រើ/ប្រាក់ខែ/ការនាំចេញ ត្រូវបានកត់ទុក។</div>
+  <div class="scroll"><table><tr><th>ពេល</th><th>អ្នកប្រើ</th><th>Role</th><th>សកម្មភាព</th><th>លម្អិត</th></tr>${list.slice(0,300).map(a=>`<tr><td style="white-space:nowrap">${a.at.replace('T',' ').slice(0,19)}</td><td>${esc(a.user||'')}</td><td>${esc(a.role||'')}</td><td>${esc(a.action)}</td><td>${esc(a.detail)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">មិនមាន</td></tr>'}</table></div>${list.length>300?`<p style="color:var(--mute)">បង្ហាញ ៣០០ ដំបូង — ប្រើ Excel សម្រាប់ទាំងអស់</p>`:''}</div>`;
+}
+
+/* ========== របាយការណ៍: Excel + បោះពុម្ព ========== */
+function repTotRow(r){ return r.total&&r.rows.length?r.cols.map((c,i)=>i===0?'សរុប':(r.num.includes(i)&&(r.skip===undefined||i>=r.skip)?r.rows.reduce((s,x)=>s+(+x[i]||0),0):'')):null; }
+function repXlsx(){ const r=buildReport(UI.rep), t=repTotRow(r); const rows=[[REPORTS[UI.rep].t+' — '+S.settings.company],['ខែ '+mkh(month)+' • បង្កើត '+new Date().toLocaleString()+' • '+(me?.name||'')],[],r.cols,...r.rows,...(t?[t]:[])];
+  xlsxDownload(`${UI.rep}-${month}.xlsx`,REPORTS[UI.rep].t,rows,[0,3,...(t?[rows.length-1]:[])]); }
+function repPrint(){ const r=buildReport(UI.rep), t=repTotRow(r); log('បោះពុម្ពរបាយការណ៍',UI.rep+' '+month);
+  printWin(REPORTS[UI.rep].t,tableHtml(REPORTS[UI.rep].t+' — '+S.settings.company+' — '+mkh(month),r.cols,r.rows,t,i=>r.num.includes(i)),r.cols.length>7); }
+function bankXlsx(){ const p=S.periods[month]; if(!p) return alert('មិនទាន់មានប្រាក់បៀវត្សខែនេះ'); const rows=[[S.settings.company+' — បញ្ជីផ្ទេរប្រាក់ '+mkh(month)],[],['code','name','method','bank','account','net_KHR'],...p.items.map(i=>{ const e=empOf(i.employeeId); return [e.code,e.nameEn||e.nameKm,e.payMethod,e.bank||'',String(e.account||''),i.net]; })];
+  xlsxDownload(`bank-${month}.xlsx`,'Bank',rows,[0,2]); }
+function attGridXlsx(){ const dim=Engine.daysInMonth(month); const map={}; S.attendance.filter(a=>a.date.startsWith(month)).forEach(a=>map[a.empId+'|'+a.date]=a);
+  const sym={present:'P',absent:'A',leave_paid:'L',leave_unpaid:'U'}; const rows=[[S.settings.company+' — វត្តមាន '+mkh(month)+' (P=មក A=អវត្តមាន L=ច្បាប់មានប្រាក់ U=ច្បាប់គ្មានប្រាក់ ?=ត្រូវពិនិត្យ)'],[],['កូដ','ឈ្មោះ',...Array.from({length:dim},(_,i)=>i+1),'មក','អវត្តមាន','OT(ម៉ោង)']];
+  S.employees.filter(e=>e.status==='active').forEach(e=>{ const sh=shiftOf(e.shiftId); let P=0,A=0,OT=0; const cells=[]; for(let d=1;d<=dim;d++){ const a=map[e.id+'|'+`${month}-${pad2(d)}`]; if(!a){cells.push('');continue;} if(a.status==='present')P++; if(a.status==='absent'||a.status==='leave_unpaid')A++; OT+=Engine.otFor(a,sh,S.settings).minutes/60; cells.push(a.review?'?':sym[a.status]); } rows.push([e.code,e.nameKm,...cells,P,A,OT]); });
+  xlsxDownload(`attendance-${month}.xlsx`,'វត្តមាន',rows,[0,2]); }
+function journalXlsx(){ const rows=[['date','ref','memo','account','account_name','debit','credit']]; S.journal.forEach(j=>j.lines.forEach(l=>rows.push([j.date,j.ref,j.memo,l.acct,Engine.ACCT[l.acct],l.dr,l.cr]))); xlsxDownload('journal.xlsx','Journal',rows,[0]); }
+
 function saveSet(){
   const n=id=>+val(id); const s=S.settings;
   try{ const tb=JSON.parse(val('c_tx')); if(!Array.isArray(tb)||!tb.length) throw 0; s.taxBrackets=tb; }catch(e){ return alert('តារាងពន្ធមិនត្រឹមត្រូវ'); }
@@ -977,10 +1441,7 @@ function saveSet(){
   Object.keys(s.otMult).forEach(k=>s.otMult[k]=n('m_'+k)); s.nssf={empRate:n('c_ne'),erRate:n('c_nr'),ceiling:n('c_nc')}; s.dueDays={nssf:n('c_dn'),tax:n('c_dt')};
   s.holidays=val('c_hol').split(',').map(x=>x.trim()).filter(Boolean); log('កែ Settings',''); save(); alert('បានរក្សាទុក'); render();
 }
-function exportBackup(){ download(`hr-payroll-backup-${todayStr()}.json`,JSON.stringify(S),'application/json'); }
-function importBackup(inp){ const f=inp.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.employees||!d.settings) throw 0; if(!confirm('ជំនួសទិន្នន័យបច្ចុប្បន្នដោយឯកសារបម្រុងទុក?')) return; S=d; save(); render(); }catch(e){ alert('ឯកសារមិនត្រឹមត្រូវ'); } }; r.readAsText(f); }
 
-function vAudit(){ return `<div class="card"><h2>កំណត់ហេតុសកម្មភាព <span class="tag">${S.audit.length}</span></h2><div class="scroll"><table><tr><th>ពេល</th><th>role</th><th>សកម្មភាព</th><th>លម្អិត</th></tr>${S.audit.map(a=>`<tr><td>${a.at.replace('T',' ').slice(0,19)}</td><td>${esc(a.role)}</td><td>${esc(a.action)}</td><td>${esc(a.detail)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">មិនទាន់មាន</td></tr>'}</table></div></div>`; }
 
 /* ========== ប្រព័ន្ធ / SQL / Self-test ========== */
 const sqlText=()=>document.getElementById('schema-sql').textContent.trim();
@@ -1021,12 +1482,17 @@ function runTests(){
    ['scan: វេនយប់ឆ្លងអធ្រាត្រ រាប់ជាថ្ងៃចាប់ផ្តើម',()=>{const g=E.groupPunches([pk('E2','2026-12-02 21:58'),pk('E2','2026-12-03 07:04')]);return g.length===1&&g[0].date==='2026-12-02'&&g[0].in==='21:58'&&g[0].out==='07:04'}],
    ['scan: តែម្តង → បង្ហាញបញ្ហា; ២ ថ្ងៃជាប់គ្នា → ២ វគ្គ',()=>{const a=E.groupPunches([pk('E1','2026-12-02 07:00')]);const b=E.groupPunches([pk('E1','2026-12-02 07:00'),pk('E1','2026-12-02 16:00'),pk('E1','2026-12-03 07:00'),pk('E1','2026-12-03 16:00')]);return a[0].issue&&b.length===2}],
    ['យឺត: មក 07:20 លើវេន 07:00 = 20 នាទី; ក្នុងការអត់ឱន = 0',()=>E.lateMinutes({date:'2026-12-02',status:'present',in:'07:20'},day,5)===20&&E.lateMinutes({date:'2026-12-02',status:'present',in:'07:03'},day,5)===0],
-   ['Journal តុល្យ (Dr = Cr) ជាមួយ OT កម្ចី អវត្តមាន ពន្ធ',()=>{const rs=[P({baseSalary:1040000,allowances:[{name:'m',amount:130000,taxable:false}]},[{date:'2026-12-06',status:'present',in:'07:00',out:'16:00',otApproved:true},{date:'2026-12-01',status:'absent'}],[],[{amount:100000}]),P({baseSalary:3000000,dependents:1},[],[{amount:-12345,reason:'x'}].map(a=>a),[])];const j=E.buildJournal(rs);const dr=j.reduce((s,l)=>s+l.dr,0),cr=j.reduce((s,l)=>s+l.cr,0);return dr>0&&Math.abs(dr-cr)<=1}]];
+   ['Journal តុល្យ (Dr = Cr) ជាមួយ OT កម្ចី អវត្តមាន ពន្ធ',()=>{const rs=[P({baseSalary:1040000,allowances:[{name:'m',amount:130000,taxable:false}]},[{date:'2026-12-06',status:'present',in:'07:00',out:'16:00',otApproved:true},{date:'2026-12-01',status:'absent'}],[],[{amount:100000}]),P({baseSalary:3000000,dependents:1},[],[{amount:-12345,reason:'x'}].map(a=>a),[])];const j=E.buildJournal(rs);const dr=j.reduce((s,l)=>s+l.dr,0),cr=j.reduce((s,l)=>s+l.cr,0);return dr>0&&Math.abs(dr-cr)<=1}],
+   ['sha256("abc")',()=>E.sha256('abc')==='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'],
+   ['ក្រដាស 253,000 = 50,000×5 + 2,000 + 1,000',()=>{const r=E.makeBreaker([50000,20000,10000,5000,2000,1000,500,100])(253000);return r.count===7&&r.notes[50000]===5&&r.notes[2000]===1&&r.notes[1000]===1&&!r.rest}],
+   ['ក្រដាស 60,000 គ្មាន 10,000 → 3×20,000 (មិនមែន greedy)',()=>{const r=E.makeBreaker([50000,20000,2000,1000])(60000);return r.notes[20000]===3&&r.count===3}],
+   ['បំបែក $ + ៛: 1,259,200 @4100 = $307 + 500',()=>{const r=E.splitCurrency(1259200,4100,'usdkhr');return r.usd===307&&r.khr===500}],
+   ['CSV injection: =cmd ត្រូវមាន \'',()=>csvText([['=1+1','ok']]).includes("'=1+1")&&csvText([['ok']]).includes('"ok"')]];
   let pass=0; const out=cases.map(([n,f])=>{let ok=false;try{ok=!!f()}catch(e){} if(ok)pass++; return `<tr><td>${ok?'✅':'❌'}</td><td>${esc(n)}</td></tr>`}).join('');
   document.getElementById('testOut').innerHTML=`<p><b>${pass}/${cases.length} ជាប់</b></p><table>${out}</table>`;
   return {pass,total:cases.length};
 }
-render();
+(async()=>{ try{ let d=await idbGet(KEY); if(!d){ try{ d=JSON.parse(localStorage.getItem(KEY)); }catch(e){} } if(d){ S=ensureShape(d); me=sessionUser(); if(me) role=me.role; } }catch(e){ console.error(e); } document.getElementById('monthSel').value=month; render(); })();
 </script>
 </body>
 </html>
