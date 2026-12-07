@@ -144,7 +144,7 @@ async function checkSession() {
 }
 $('login-form').addEventListener('submit', async e => {
   e.preventDefault();
-  const { error } = await db.auth.signInWithPassword({ email: $('l-email').value.trim().toLowerCase() + DOMAIN, password: $('l-pass').value });
+  const { error } = await db.auth.signInWithPassword({ email: $('l-email').value.trim().toLowerCase().split('@')[0] + DOMAIN, password: $('l-pass').value });
   if (error) { $('l-err').textContent = error.message; $('l-err').classList.remove('hidden'); } else checkSession();
 });
 async function logout() { await db.auth.signOut(); checkSession(); }
