@@ -860,12 +860,12 @@ let UI={attView:'grid',acctView:'journal',payView:'main',setView:'rates',empQ:''
 
 /* ========== [V0.3] Cloud sync (Supabase) — local-first, chunked, 3-way merge (ច្រើនកុំព្យូទ័រក្នុងពេលតែមួយ) ========== */
 const CL_DEF={url:'https://vwquhzpgontvlslkgkdq.supabase.co',key:'sb_publishable_tzpg9cMGb5lAp_ZYrF9Brw_0q89-RjJ'};
-let CL=(()=>{ let c={}; try{ c=JSON.parse(localStorage.getItem('hrp_cloud3')||'{}'); }catch(e){} return {on:c.on===true,url:c.url||CL_DEF.url,key:c.key||CL_DEF.key,dom:'hrpayroll.local'}; })();
+let CL=(()=>{ let c={}; try{ c=JSON.parse(localStorage.getItem('hrp_cloud4')||'{}'); }catch(e){} return {on:c.on!==false,url:c.url||CL_DEF.url,key:c.key||CL_DEF.key,dom:'hrpayroll.local'}; })();
 let CS=(()=>{ try{ return JSON.parse(localStorage.getItem('hrp_cloud_sess')||'null'); }catch(e){ return null; } })();
 let CK=(()=>{ try{ return JSON.parse(localStorage.getItem('hrp_cloud_known')||'{}'); }catch(e){ return {}; } })(); // key -> {v:version,h:hash}
 let CB={}, CBloaded=false;               // key -> JSON string នៃតម្លៃដែលបានធ្វើសមកាលកម្មចុងក្រោយ (base សម្រាប់ merge)
 let cloudSt='off', cloudMsg='', cloudT=null, cloudBusy=false, cloudAgain=false, cloudPoll=null, cloudHasAdminV=null, cloudPendingUI=false, cloudLastAudit=0, cloudMerged=0;
-const clSaveCfg=()=>localStorage.setItem('hrp_cloud3',JSON.stringify({on:CL.on,url:CL.url,key:CL.key}));
+const clSaveCfg=()=>localStorage.setItem('hrp_cloud4',JSON.stringify({on:CL.on,url:CL.url,key:CL.key}));
 const clSaveSess=()=>{ if(CS) localStorage.setItem('hrp_cloud_sess',JSON.stringify(CS)); else localStorage.removeItem('hrp_cloud_sess'); };
 const clSaveKnown=()=>localStorage.setItem('hrp_cloud_known',JSON.stringify(CK));
 const clBase=()=>CL.url.replace(/\/+$/,'');
@@ -1136,7 +1136,10 @@ async function doLogin(){
         else if(has===null){ offline=true; }   /* មិនអាចសួរ Cloud (SQL មិនទាន់រត់/schema មិនបានបើក) → ប្រើទិន្នន័យក្នុងម៉ាស៊ីននេះ */
         else return fail('ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ (Cloud មាន admin រួចហើយ — ត្រូវប្រើគណនី Cloud)'); }
       else return fail(m); }
-    if(!offline){ try{ await clLoadBase(); const had=!!(S&&S.users.length); await cloudSync(); if(!S||!S.users.length){ return fail('Cloud នៅទទេ — សូមឲ្យ admin ចូលដំបូង'); } cloudStart(); }catch(e){ return fail('Cloud: '+(e.message||e)); } }
+    if(!offline){ try{ await clLoadBase(); const had=!!(S&&S.users.length); await cloudSync(); if(!S||!S.users.length){ /* Cloud ទទេ: admin ដែលបានចូល បង្កើតប្រព័ន្ធទទេដំបូង */
+          const pr=await clRest('sync_profiles?select=role'); if(!(pr[0]&&pr[0].role==='admin')) return fail('Cloud នៅទទេ — សូមឲ្យ admin ចូលដំបូង');
+          S=ensureShape(emptyData()); S.demo=false; S.users=[makeUser(un,un,'admin',pw)]; S.settings.company=S.settings.company||'HR · Payroll'; log('បង្កើតប្រព័ន្ធដំបូង',un); save(); await cloudSync(); }
+        cloudStart(); }catch(e){ return fail('Cloud: '+(e.message||e)); } }
   }
   if(!S||!S.users.length) return fail('មិនមានទិន្នន័យក្នុងម៉ាស៊ីននេះ');
   const u=S.users.find(x=>x.username.toLowerCase()===un); const sec=S.settings.security;
