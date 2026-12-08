@@ -709,8 +709,9 @@ grant usage, select on all sequences in schema hrp to authenticated;
 <script id="app-code">
 /* HR-Payroll Master V0.1.0 — ផែនទីកូដ: [Engine ខាងលើ] → state/IndexedDB → auth/users → helpers → ទិន្នន័យសាកល្បង → បុគ្គលិក → វេន → វត្តមាន → OT → ប្រាក់បៀវត្ស → គណនេយ្យ → របាយការណ៍ → ការកំណត់ → កំណត់ហេតុ → Flowchart → Dev/Tests */
 /* ===== [V0.1.0] សម្គាល់កំណែ — ពេលកែសម្រួលក្រោយ សូមបង្កើនលេខនេះ ហើយបន្ថែមក្នុង CHANGELOG ===== */
-const APP_VERSION='V0.3.1';
+const APP_VERSION='V0.3.2';
 const CHANGELOG=[
+ ['V0.3.2','2026-12-08','កែកំហុស: ពេល Cloud ត្រូវបានកំណត់ឡើងវិញ ម៉ាស៊ីនចាស់លែងយកទិន្នន័យទទេជំនួសទិន្នន័យរបស់ខ្លួន — បញ្ចូលគ្នាវិញ'],
  ['V0.3.1','2026-12-08','Snapshot ប្រចាំថ្ងៃក្នុង Cloud + ស្ដារ; ប៊ូតុង 💾 បម្រុងទុកភ្លាម; ការរំលឹកនៅ Dashboard ពេលមិនបម្រុងទុក > ៧ ថ្ងៃ; admin លំនាំដើមក្នុង SQL'],
  ['V0.3.0','2026-12-08','ចូលដោយ username+ពាក្យសម្ងាត់ប៉ុណ្ណោះ (ដូចកម្មវិធី HRDD); ច្រើនកុំព្យូទ័រកែក្នុងពេលតែមួយ (merge ស្វ័យប្រវត្តិតាម record, សមកាលកម្ម ~៨ វិនាទី); រចនា UI ថ្មី'],
  ['V0.2.0','2026-12-07','Cloud (Supabase): ចូលតាម email, ទិន្នន័យតែមួយលើគ្រប់ឧបករណ៍, ធ្វើសមកាលកម្មតាមបំណែក + ការពារការសរសេរជាន់, ប៊ូតុងផ្ញើ/ទាញទិន្នន័យ (Settings → Cloud)'],
@@ -933,6 +934,10 @@ async function clFetchRow(key){ const r=await clRest('sync_kv?select=key,value,v
 async function cloudRound(force){
   let changed=false;
   const rows=await clRest('sync_kv?select=key,version'); const rv={}; rows.forEach(r=>rv[r.key]=r.version);
+  /* Cloud ត្រូវបានកំណត់ឡើងវិញ (row បាត់ ឬ version ថយក្រោយ) → កុំយកទិន្នន័យទទេជំនួសទិន្នន័យក្នុងម៉ាស៊ីន */
+  let reset=false;
+  for(const k of Object.keys(CK)){ if(rv[k]===undefined||rv[k]<CK[k].v){ reset=true; delete CK[k]; delete CB[k]; } }
+  if(reset) cloudMsg='Cloud ត្រូវបានកំណត់ឡើងវិញ — បានបញ្ចូលទិន្នន័យម៉ាស៊ីននេះត្រឡប់ទៅ Cloud';
   /* ទាញ */
   for(const key of Object.keys(rv)){ if(!force&&CK[key]&&CK[key].v===rv[key]) continue; const row=await clFetchRow(key); if(!row) continue;
     if(force){ clApply(key,row.value); CK[key]={v:row.version,h:clHash(JSON.stringify(clCur(key)===undefined?row.value:clCur(key)))}; CB[key]=JSON.stringify(row.value); changed=true; }
