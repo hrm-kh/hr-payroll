@@ -709,8 +709,9 @@ grant usage, select on all sequences in schema hrp to authenticated;
 <script id="app-code">
 /* HR-Payroll Master V0.1.0 — ផែនទីកូដ: [Engine ខាងលើ] → state/IndexedDB → auth/users → helpers → ទិន្នន័យសាកល្បង → បុគ្គលិក → វេន → វត្តមាន → OT → ប្រាក់បៀវត្ស → គណនេយ្យ → របាយការណ៍ → ការកំណត់ → កំណត់ហេតុ → Flowchart → Dev/Tests */
 /* ===== [V0.1.0] សម្គាល់កំណែ — ពេលកែសម្រួលក្រោយ សូមបង្កើនលេខនេះ ហើយបន្ថែមក្នុង CHANGELOG ===== */
-const APP_VERSION='V0.3.0';
+const APP_VERSION='V0.3.1';
 const CHANGELOG=[
+ ['V0.3.1','2026-12-08','Snapshot ប្រចាំថ្ងៃក្នុង Cloud + ស្ដារ; ប៊ូតុង 💾 បម្រុងទុកភ្លាម; ការរំលឹកនៅ Dashboard ពេលមិនបម្រុងទុក > ៧ ថ្ងៃ; admin លំនាំដើមក្នុង SQL'],
  ['V0.3.0','2026-12-08','ចូលដោយ username+ពាក្យសម្ងាត់ប៉ុណ្ណោះ (ដូចកម្មវិធី HRDD); ច្រើនកុំព្យូទ័រកែក្នុងពេលតែមួយ (merge ស្វ័យប្រវត្តិតាម record, សមកាលកម្ម ~៨ វិនាទី); រចនា UI ថ្មី'],
  ['V0.2.0','2026-12-07','Cloud (Supabase): ចូលតាម email, ទិន្នន័យតែមួយលើគ្រប់ឧបករណ៍, ធ្វើសមកាលកម្មតាមបំណែក + ការពារការសរសេរជាន់, ប៊ូតុងផ្ញើ/ទាញទិន្នន័យ (Settings → Cloud)'],
  ['V0.1.1','2026-12-07','វត្តមាន: ជ្រើស PDF បាន (សម្អាតចំណងជើង/លេខទំព័រ/ក្បាលជួរស្ទួន); គាំទ្រទម្រង់ ចូល/ចេញ ក្នុងជួរតែមួយ (PDF/Excel/CSV); បន្ថយទំហំអក្សរ'],
@@ -816,7 +817,8 @@ const EN={
 ,'ចូលប្រាក់ខែ':'In payroll','＋ បន្ថែម':'＋ Add'
 ,'វត្តមាន: ជ្រើស PDF បាន (សម្អាតចំណងជើង/លេខទំព័រ/ក្បាលជួរស្ទួន); គាំទ្រទម្រង់ ចូល/ចេញ ក្នុងជួរតែមួយ (PDF/Excel/CSV); បន្ថយទំហំអក្សរ':'Attendance: PDF can be selected (cleans titles/page numbers/repeated headers); supports in/out on one row (PDF/Excel/CSV); smaller text','ស្គាល់ទម្រង់ ចូល/ចេញ ក្នុងជួរតែមួយ — បានបំលែងជា scan':'Recognized in/out on one row — converted to scans:','ម៉ោងចេញ ≤ ម៉ោងចូល ត្រូវចាត់ជាថ្ងៃបន្ទាប់។':'Out time ≤ in time is treated as the next day.',
 'ចូល Cloud — HR · Payroll':'Cloud sign-in — HR · Payroll','បង្កើតគណនីថ្មី':'Create new account','បង្កើតគណនី':'Create account','ចូល Cloud':'Sign in to Cloud','ចាកចេញ Cloud':'Sign out of Cloud','ស្ថានភាព៖':'Status:','បានចូល':'Signed in','មិនទាន់ចូល':'Not signed in','មិនទាន់បើក':'Not enabled','ធ្វើសមកាលកម្មរួច':'Synced','កំពុងផ្ញើ…':'Sending…','ប៉ះទង្គិច':'Conflict','ធ្វើសមកាលកម្មឥឡូវ':'Sync now','សមកាលកម្ម':'Synchronization','ចូល Cloud (ប្រើទិន្នន័យដែលមានស្រាប់)':'Sign in to Cloud (use existing data)','រក្សាទុក URL/Key':'Save URL/Key','ប្រើតែក្នុងម៉ាស៊ីននេះ (offline)':'Use this device only (offline)',
-'ចូលប្រព័ន្ធ':'Sign in','ជាលើកដំបូង? ចាប់ផ្តើមប្រព័ន្ធថ្មី':'First time? Start a new system','ប្រើតែក្នុងម៉ាស៊ីននេះ (offline)':'Use this device only (offline)','ត្រឡប់ទៅចូលតាម Cloud':'Back to Cloud sign-in','កំពុងចូល…':'Signing in…','សូមបញ្ចូល username និងពាក្យសម្ងាត់':'Please enter username and password'
+'ចូលប្រព័ន្ធ':'Sign in','ជាលើកដំបូង? ចាប់ផ្តើមប្រព័ន្ធថ្មី':'First time? Start a new system','ប្រើតែក្នុងម៉ាស៊ីននេះ (offline)':'Use this device only (offline)','ត្រឡប់ទៅចូលតាម Cloud':'Back to Cloud sign-in','កំពុងចូល…':'Signing in…','សូមបញ្ចូល username និងពាក្យសម្ងាត់':'Please enter username and password',
+'💾 បម្រុងទុក':'💾 Backup','បម្រុងទុក JSON ភ្លាមៗ (ទាញយកឯកសារ)':'Backup JSON now (downloads a file)','Snapshot ក្នុង Cloud':'Cloud snapshots','ថត snapshot ឥឡូវ':'Take snapshot now','កាលបរិច្ឆេទ':'Date','ប្រភេទ':'Type','ដោយ':'By','ទំហំ':'Size','↩ ស្ដារ':'↩ Restore','ស្វ័យប្រវត្តិ':'Automatic','ដោយដៃ':'Manual','មុនស្ដារ':'Before restore','មិនទាន់ធ្លាប់បម្រុងទុក JSON — ចុច 💾 ខាងលើ':'No JSON backup yet — click 💾 above'
 };
 
 let lang=localStorage.getItem('hrp_lang')||'km';
@@ -895,13 +897,15 @@ async function cloudFirstAdmin(un,pw){ await clAnonRpc('sync_first_admin',{p_ema
 const jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const keyOf=el=>isObj(el)?(el.id!==undefined?'#'+el.id:'~'+JSON.stringify(el)):'~'+JSON.stringify(el);
-function merge3(b,l,r){
-  if(jeq(l,r)) return l; if(b!==undefined&&jeq(l,b)) return r; if(b!==undefined&&jeq(r,b)) return l;
-  if(isObj(l)&&isObj(r)){ const bb=isObj(b)?b:{}, o={}; for(const k of new Set([...Object.keys(l),...Object.keys(r)])){ const v=merge3(bb[k],l[k],r[k]); if(v!==undefined) o[k]=v; } return o; }
-  if(Array.isArray(l)&&Array.isArray(r)){ const ba=Array.isArray(b)?b:[], bm=new Map(ba.map(x=>[keyOf(x),x])), rm=new Map(r.map(x=>[keyOf(x),x])), out=[], seen=new Set();
-    for(const x of l){ const k=keyOf(x); seen.add(k); if(rm.has(k)){ out.push(bm.has(k)?merge3(bm.get(k),x,rm.get(k)):x); } else if(bm.has(k)){ if(!jeq(x,bm.get(k))) out.push(x); /* ឧបករណ៍ម្ខាងលុប, ម្ខាងកែ → រក្សាការកែ */ } else out.push(x); }
-    for(const x of r){ const k=keyOf(x); if(seen.has(k)) continue; if(bm.has(k)){ continue; /* local លុប */ } out.push(x); }
+function merge3(b,l,r,known){ /* known=false: មិនស្គាល់ base (បំណែកមិនធ្លាប់ធ្វើសមកាលកម្ម) */
+  if(known===undefined) known=true;
+  if(jeq(l,r)) return l; if(known&&jeq(l,b)) return r; if(known&&jeq(r,b)) return l;
+  if(isObj(l)&&isObj(r)){ const bb=isObj(b)?b:{}, kb=known&&isObj(b), o={}; for(const k of new Set([...Object.keys(l),...Object.keys(r)])){ const v=merge3(bb[k],l[k],r[k],kb); if(v!==undefined) o[k]=v; } return o; }
+  if(Array.isArray(l)&&Array.isArray(r)){ const kb=known&&Array.isArray(b), ba=kb?b:[], bm=new Map(ba.map(x=>[keyOf(x),x])), rm=new Map(r.map(x=>[keyOf(x),x])), out=[], seen=new Set();
+    for(const x of l){ const k=keyOf(x); seen.add(k); if(rm.has(k)){ out.push(bm.has(k)?merge3(bm.get(k),x,rm.get(k),true):merge3(undefined,x,rm.get(k),false)); } else if(bm.has(k)){ if(!jeq(x,bm.get(k))) out.push(x); /* ម្ខាងលុប ម្ខាងកែ → រក្សាការកែ */ } else out.push(x); }
+    for(const x of r){ const k=keyOf(x); if(seen.has(k)) continue; if(bm.has(k)) continue; /* local លុប */ out.push(x); }
     return out; }
+  if(!known) return l===undefined?r:l;
   return l; }
 /* --- បំណែកទិន្នន័យ --- */
 const CORE_X=['attendance','periods','journal','liabs','history','audit','errlog'];
@@ -923,7 +927,7 @@ function clIngest(key,rv,rver){ const kn=CK[key], cur=clCur(key), curS=cur===und
   const dirty=curS!==null&&(kn?curH!==kn.h:true);
   if(!dirty||!S){ clApply(key,rv); const nv=JSON.stringify(clCur(key)===undefined?rv:clCur(key)); CK[key]={v:rver,h:clHash(nv)}; CB[key]=JSON.stringify(rv); return 'applied'; }
   let base; try{ base=CB[key]!==undefined?JSON.parse(CB[key]):undefined; }catch(e){ base=undefined; }
-  let merged=merge3(base,cur,rv); if(key==='audit') merged=merged.slice().sort((a,b)=>a.at<b.at?1:-1).slice(0,5000);
+  let merged=merge3(base,cur,rv,base!==undefined); if(key==='audit') merged=merged.slice().sort((a,b)=>a.at<b.at?1:-1).slice(0,5000);
   clApply(key,merged); CK[key]={v:rver,h:kn?kn.h:''}; CB[key]=JSON.stringify(rv); cloudMerged++; return 'merged'; }
 async function clFetchRow(key){ const r=await clRest('sync_kv?select=key,value,version&key=eq.'+encodeURIComponent(key)); return r[0]; }
 async function cloudRound(force){
@@ -950,6 +954,7 @@ async function cloudSync(force){ if(!CL.on||!CS||cloudBusy){ if(cloudBusy) cloud
   try{ await clLoadBase(); const r=await cloudRound(force); cloudSt='ok'; cloudMsg='ធ្វើសមកាលកម្មចុងក្រោយ '+new Date().toLocaleTimeString()+(cloudMerged?' • បានបញ្ចូលការកែពីឧបករណ៍ផ្សេង '+cloudMerged+' ដង':'');
     if(r.changed){ if(me&&S) me=S.users.find(x=>x.id===me.id&&x.active)||null; cloudRefreshUI(); } }
   catch(e){ cloudSt='err'; cloudMsg=String(e.message||e); if(e.status===401||/JWT|refresh_token|Invalid Refresh/i.test(cloudMsg)){ cloudSt='off'; CS=null; clSaveSess(); if(typeof render==='function') render(); } }
+  if(cloudSt==='ok') await cloudAutoSnap();
   cloudBusy=false; cloudMark(); if(cloudAgain){ cloudAgain=false; setTimeout(cloudSync,200); } }
 /* refresh ការបង្ហាញ ដោយមិនរំខានការវាយបញ្ចូល */
 function cloudRefreshUI(){ if(!me||typeof render!=='function') return; const a=document.activeElement; const typing=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.id!=='monthSel'; if(typing||document.querySelector('.mback')){ cloudPendingUI=true; return; } cloudPendingUI=false; render(); }
@@ -972,6 +977,21 @@ async function cloudForcePull(){ if(!confirm('ទាញពី Cloud ជំនួ
 
 function cloudOff(){ if(!confirm('បិទ Cloud? ទិន្នន័យក្នុងម៉ាស៊ីននេះនៅដដែល ហើយលែងធ្វើសមកាលកម្មជាមួយម៉ាស៊ីនផ្សេង។ បើកវិញបានគ្រប់ពេល។')) return; CL.on=false; clSaveCfg(); cloudSignOut(); clearInterval(cloudPoll); render(); }
 function cloudOn(){ if(!confirm('បើក Cloud? ពេលចូលលើកក្រោយ ត្រូវចូលដោយ username/ពាក្យសម្ងាត់ ហើយទិន្នន័យនឹងធ្វើសមកាលកម្មជាមួយម៉ាស៊ីនផ្សេង។')) return; CL.on=true; clSaveCfg(); me=null; sessionStorage.removeItem('hrp_sess'); render(); }
+
+/* --- Snapshot ប្រចាំថ្ងៃ + ស្ដារ --- */
+async function cloudAutoSnap(){ try{ if(!S||!S.users||!S.users.length) return; const td=todayStr(); if(localStorage.getItem('hrp_snap_day')===td) return; const last=+localStorage.getItem('hrp_snap_try')||0; if(Date.now()-last<3600000) return; localStorage.setItem('hrp_snap_try',Date.now());
+  await clRpc('sync_snapshot_save',{p_data:S,p_label:'auto'}); localStorage.setItem('hrp_snap_day',td); }catch(e){ cloudMsg=(cloudMsg||'')+' • snapshot: '+(e.message||e); } }
+async function cloudSnapNow(){ try{ await clRpc('sync_snapshot_save',{p_data:S,p_label:'manual'}); alert('បានថត snapshot'); }catch(e){ alert('Snapshot បរាជ័យ: '+(e.message||e)); } cloudSnapRender(); }
+const snapLbl={auto:'ស្វ័យប្រវត្តិ',manual:'ដោយដៃ','pre-restore':'មុនស្ដារ'};
+async function cloudSnapRender(){ const box=document.getElementById('snapBox'); if(!box) return; if(!(CL.on&&CS)){ box.innerHTML='<p style="color:var(--mute)">បើក Cloud ហើយចូលតាម Cloud ដើម្បីប្រើ snapshot។</p>'; return; }
+  box.innerHTML='<p style="color:var(--mute)">កំពុងទាញបញ្ជី…</p>'; try{ const rows=await clRpc('sync_snapshot_list'); const adm=me&&me.role==='admin';
+    box.innerHTML=rows.length?`<div class="scroll"><table><thead><tr><th>កាលបរិច្ឆេទ</th><th>ប្រភេទ</th><th>ដោយ</th><th>ទំហំ</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(new Date(r.created_at).toLocaleString())}</td><td>${esc(snapLbl[r.label]||r.label)}</td><td>${esc((r.created_email||'').split('@')[0])}</td><td>${Math.round((r.bytes||0)/1024)} KB</td><td>${adm?`<button class="b g sm" onclick="cloudSnapRestore(${r.id})">↩ ស្ដារ</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p style="color:var(--mute)">មិនទាន់មាន snapshot (នឹងថតស្វ័យប្រវត្តិថ្ងៃដំបូងបន្ទាប់ពីចូល Cloud)។</p>'; }
+  catch(e){ box.innerHTML='<p style="color:var(--bad)">'+esc(e.message||e)+' — សូមរត់ SQL ថ្មី (supabase_sync.sql)</p>'; } }
+async function cloudSnapRestore(id){ if(!confirm('ស្ដារទិន្នន័យទាំងអស់ទៅ snapshot នេះ? ទិន្នន័យបច្ចុប្បន្នត្រូវបានរក្សាទុកជា snapshot "មុនស្ដារ" ជាមុន ហើយម៉ាស៊ីនផ្សេងនឹងទទួលទិន្នន័យដែលបានស្ដារ។')) return;
+  try{ await clRpc('sync_snapshot_save',{p_data:S,p_label:'pre-restore'}); const d=await clRpc('sync_snapshot_get',{p_id:id}); if(!d||!d.employees||!d.users) throw new Error('snapshot មិនត្រឹមត្រូវ');
+    const un=me&&me.username; S=ensureShape(d); Object.keys(CK).forEach(k=>{ CK[k].h=''; }); CB={}; await idbOnly(); await clSaveBase(); me=S.users.find(u=>u.username===un&&u.active)||null; if(!me){ sessionStorage.removeItem('hrp_sess'); }
+    await cloudSync(); alert('បានស្ដារ'+(me?'':' — សូមចូលម្តងទៀត')); render(); }catch(e){ alert('ស្ដារបរាជ័យ: '+(e.message||e)); } }
+function setSnap(){ setTimeout(cloudSnapRender,30); return `<div class="card"><h2>📸 Snapshot ក្នុង Cloud <button class="b sm" style="margin-left:auto" onclick="cloudSnapNow()">ថត snapshot ឥឡូវ</button></h2><p style="font-size:12px;color:var(--mute)">ថតស្វ័យប្រវត្តិមួយដងក្នុងមួយថ្ងៃ (រក្សា ៣០ ថ្ងៃ) + ដោយដៃ ២០ ចុងក្រោយ។ ស្ដារបានតែ admin។ ប្រើពេលលុប/កែខុស ហើយបានសមកាលកម្មទៅគ្រប់ម៉ាស៊ីនរួច។</p><div id="snapBox"></div></div>`; }
 
 /* ---------- ការរក្សាទុក: IndexedDB (ធំជាង localStorage ~5MB ដែលនឹងពេញក្នុង ២–៣ ខែ) ---------- */
 const DBN='hrpay_db', STORE='kv';
@@ -1245,6 +1265,7 @@ function vDash(){
   const trend=ms.filter(x=>S.periods[x]||x===month||S.attendance.some(a=>a.date.startsWith(x)));
   const alerts=[]; const pend=pendingOT(month).length; if(pend) alerts.push(['warn',`មាន OT ${pend} កំណត់ត្រារង់ចាំអនុម័ត`,'ot']);
   const rvw=S.attendance.filter(a=>a.review).length; if(rvw) alerts.push(['bad',`វត្តមាន ${rvw} កំណត់ត្រាខ្វះម៉ោងចូល/ចេញ (⚠) — រារាំងការអនុម័តប្រាក់ខែ`,'att']);
+  if(role==='admin'){ const lb=S.meta.lastBackup, ag=lb?(Date.now()-new Date(lb))/864e5:null; if(!lb||ag>7) alerts.push(['warn',lb?`មិនបានបម្រុងទុក JSON ${Math.floor(ag)} ថ្ងៃហើយ — ចុច 💾 ខាងលើ`:'មិនទាន់ធ្លាប់បម្រុងទុក JSON — ចុច 💾 ខាងលើ','set']); }
   const noAcc=act.filter(e=>e.payMethod!=='cash'&&!e.account).length; if(noAcc) alerts.push(['warn',`បុគ្គលិក ${noAcc} នាក់ខ្វះលេខគណនី`,'emp']);
   const soon=S.employees.filter(e=>e.endDate&&e.endDate>=td&&e.endDate<=Engine.fmtDate(new Date(Date.now()+30*864e5))).length; if(soon) alerts.push(['info',`កិច្ចសន្យា ${soon} នាក់ជិតផុតកំណត់ក្នុង ៣០ ថ្ងៃ`,'emp']);
   S.liabs.filter(l=>!l.paid&&l.due<td).forEach(l=>alerts.push(['bad',`${l.type} ${mkh(l.month)} ហួសកំណត់ (${R(l.amount)} ៛)`,'acct']));
@@ -1678,7 +1699,7 @@ function setRatesOld(){
 const csvSafe=v=>typeof v==='string'&&/^[=+\-@\t\r]/.test(v)?"'"+v:v;   // ការពារ CSV formula injection
 const dlBlob=(name,blob)=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); };
 const xlsxDownload=(file,sheet,rows,boldRows)=>{ dlBlob(file,Engine.xlsxBlob(sheet,rows,{boldRows:boldRows||[]})); log('នាំចេញ Excel',file); };
-function userBox(){ document.getElementById('userBox').innerHTML=`${me.role==='admin'?`<label>មើលជា <select onchange="setViewAs(this.value)">${Object.keys(PERM).map(r=>`<option ${r===role?'selected':''}>${r}</option>`).join('')}</select></label>`:''}<span class="tag info">👤 ${esc(me.name)} · ${esc(me.role)}</span><button class="b g sm" title="ប្តូរពាក្យសម្ងាត់" onclick="pwForm('${me.id}')">🔑</button><button class="b g sm" onclick="logout()">ចាកចេញ</button>`; }
+function userBox(){ document.getElementById('userBox').innerHTML=`${me.role==='admin'?`<label>មើលជា <select onchange="setViewAs(this.value)">${Object.keys(PERM).map(r=>`<option ${r===role?'selected':''}>${r}</option>`).join('')}</select></label>`:''}${me.role==='admin'?`<button class="b sm ${(!S.meta.lastBackup||(Date.now()-new Date(S.meta.lastBackup))/864e5>7)?'bad':'g'}" onclick="exportBackup()" title="បម្រុងទុក JSON ភ្លាមៗ (ទាញយកឯកសារ)">💾 បម្រុងទុក</button>`:''}<span class="tag info">👤 ${esc(me.name)} · ${esc(me.role)}</span><button class="b g sm" title="ប្តូរពាក្យសម្ងាត់" onclick="pwForm('${me.id}')">🔑</button><button class="b g sm" onclick="logout()">ចាកចេញ</button>`; }
 const setViewAs=r=>{ viewAs=r===me.role?'':r; role=viewAs||me.role; if(!can(tab)) tab=PERM[role][0]; render(); };
 
 /* ========== ការបែងចែកក្រដាសប្រាក់ ========== */
@@ -1827,6 +1848,7 @@ function updateStorage(){ const el=document.getElementById('stor'); if(!el) retu
 function setData(){
   return `<div class="card"><h2>បម្រុងទុក និងស្ដារ</h2><p><button class="b" onclick="exportBackup()">⬇ បម្រុងទុកទាំងអស់ (JSON)</button> <label style="display:inline-block">ស្ដារពី JSON៖ <input type="file" accept=".json" onchange="importBackup(this)"></label></p>
   <p style="font-size:12px;color:var(--mute)">បម្រុងទុកចុងក្រោយ៖ ${S.meta.lastBackup?S.meta.lastBackup.slice(0,16).replace('T',' '):'មិនទាន់ធ្លាប់'}។ ឯកសារបម្រុងទុកមានទិន្នន័យបុគ្គលិក និងហាមចែកចាយ។ ការស្ដារនឹងជំនួសទិន្នន័យបច្ចុប្បន្នទាំងអស់។ ឯកសារបម្រុងទុកមិនមានពាក្យសម្ងាត់ជាអក្សរច្បាស់ទេ (មាន hash ប៉ុណ្ណោះ)។</p></div>
+  ${setSnap()}
   <div class="card"><h2>ទិន្នន័យសាកល្បង / លុប</h2><p><button class="b g" onclick="if(confirm('ជំនួសទិន្នន័យទាំងអស់ដោយទិន្នន័យសាកល្បង?')){loadDemo();save();alert('រួចរាល់ — ពាក្យសម្ងាត់ demo1234');logout()}">ផ្ទុកទិន្នន័យសាកល្បង</button>
   <button class="b bad" onclick="wipeAll()">🗑 លុបទាំងអស់ ចាប់ផ្តើមទទេ</button></p></div>`;
 }
