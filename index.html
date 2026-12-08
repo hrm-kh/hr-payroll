@@ -860,12 +860,12 @@ let UI={attView:'grid',acctView:'journal',payView:'main',setView:'rates',empQ:''
 
 /* ========== [V0.3] Cloud sync (Supabase) — local-first, chunked, 3-way merge (ច្រើនកុំព្យូទ័រក្នុងពេលតែមួយ) ========== */
 const CL_DEF={url:'https://vwquhzpgontvlslkgkdq.supabase.co',key:'sb_publishable_tzpg9cMGb5lAp_ZYrF9Brw_0q89-RjJ'};
-let CL=(()=>{ let c={}; try{ c=JSON.parse(localStorage.getItem('hrp_cloud')||'{}'); }catch(e){} return {on:c.on!==false,url:c.url||CL_DEF.url,key:c.key||CL_DEF.key,dom:'hrpayroll.local'}; })();
+let CL=(()=>{ let c={}; try{ c=JSON.parse(localStorage.getItem('hrp_cloud3')||'{}'); }catch(e){} return {on:c.on===true,url:c.url||CL_DEF.url,key:c.key||CL_DEF.key,dom:'hrpayroll.local'}; })();
 let CS=(()=>{ try{ return JSON.parse(localStorage.getItem('hrp_cloud_sess')||'null'); }catch(e){ return null; } })();
 let CK=(()=>{ try{ return JSON.parse(localStorage.getItem('hrp_cloud_known')||'{}'); }catch(e){ return {}; } })(); // key -> {v:version,h:hash}
 let CB={}, CBloaded=false;               // key -> JSON string នៃតម្លៃដែលបានធ្វើសមកាលកម្មចុងក្រោយ (base សម្រាប់ merge)
 let cloudSt='off', cloudMsg='', cloudT=null, cloudBusy=false, cloudAgain=false, cloudPoll=null, cloudHasAdminV=null, cloudPendingUI=false, cloudLastAudit=0, cloudMerged=0;
-const clSaveCfg=()=>localStorage.setItem('hrp_cloud',JSON.stringify({on:CL.on,url:CL.url,key:CL.key}));
+const clSaveCfg=()=>localStorage.setItem('hrp_cloud3',JSON.stringify({on:CL.on,url:CL.url,key:CL.key}));
 const clSaveSess=()=>{ if(CS) localStorage.setItem('hrp_cloud_sess',JSON.stringify(CS)); else localStorage.removeItem('hrp_cloud_sess'); };
 const clSaveKnown=()=>localStorage.setItem('hrp_cloud_known',JSON.stringify(CK));
 const clBase=()=>CL.url.replace(/\/+$/,'');
@@ -962,13 +962,16 @@ function setCloud(){ const st={ok:'✓ ធ្វើសមកាលកម្ម�
   return `<div class="card"><h2>☁ Cloud (Supabase)</h2>
   <p>ស្ថានភាព៖ <b>${CL.on?(CS?('បានចូល — '+esc((CS.email||'').split('@')[0])):'មិនទាន់ចូល'):'បិទ (ប្រើក្នុងម៉ាស៊ីននេះ)'}</b> • ${st}</p><p style="font-size:12px;color:var(--mute)">${esc(cloudMsg)}</p>
   <div class="f"><label>Project URL<input id="cl_url" value="${esc(CL.url)}"></label><label>Publishable (anon) key — កុំដាក់ secret/service_role<input id="cl_key" value="${esc(CL.key)}"></label></div>
-  <p><button class="b g" onclick="cloudSaveCfg()">រក្សាទុក URL/Key</button> ${CS?'<button class="b g" onclick="cloudSignOut();me=null;sessionStorage.removeItem(\'hrp_sess\');render()">ចាកចេញ Cloud</button>':''}</p></div>
+  <p>${CL.on?'<button class="b bad" onclick="cloudOff()">⏻ បិទ Cloud (ប្រើក្នុងម៉ាស៊ីននេះតែប៉ុណ្ណោះ)</button>':'<button class="b ok" onclick="cloudOn()">⏻ បើក Cloud</button>'} <button class="b g" onclick="cloudSaveCfg()">រក្សាទុក URL/Key</button> ${CS?'<button class="b g" onclick="cloudSignOut();me=null;sessionStorage.removeItem(\'hrp_sess\');render()">ចាកចេញ Cloud</button>':''}</p></div>
   ${CS?`<div class="card"><h2>សមកាលកម្ម</h2><p>បំណែកដែលស្គាល់៖ ${keys.length}</p>
   <p><button class="b" onclick="cloudSync().then(render)">🔄 ធ្វើសមកាលកម្មឥឡូវ</button> <button class="b g" onclick="cloudMigrate()">⬆ ផ្ញើទិន្នន័យម៉ាស៊ីននេះទៅ Cloud (ជំនួស)</button> <button class="b g" onclick="cloudForcePull()">⬇ ទាញពី Cloud (ជំនួសម៉ាស៊ីននេះ)</button></p>
   <div class="note info">ច្រើនកុំព្យូទ័របើក និងកែក្នុងពេលតែមួយបាន៖ រាល់ការកែត្រូវផ្ញើក្រោយ ~២ វិនាទី ហើយម៉ាស៊ីនផ្សេងទទួលក្នុង ~៨ វិនាទី។ បើពីរនាក់កែ record ផ្សេងគ្នា ប្រព័ន្ធបញ្ចូលគ្នាស្វ័យប្រវត្តិ; បើកែ record/ប្រអប់តែមួយ ការកែក្រោយគេឈ្នះ។ បម្រុងទុក JSON ជាប្រចាំដដែល។</div></div>`:''}`; }
 function cloudSaveCfg(){ CL.url=val('cl_url').trim().replace(/\/+$/,''); CL.key=val('cl_key').trim(); if(/service_role|sb_secret/i.test(CL.key)){ CL.key=CL_DEF.key; alert('នេះជា secret key — មិនអនុញ្ញាតទេ។ ប្រើតែ publishable/anon key'); } clSaveCfg(); alert('បានរក្សាទុក'); render(); }
 async function cloudMigrate(){ if(!confirm('ផ្ញើទិន្នន័យម៉ាស៊ីននេះទៅ Cloud ជំនួសទិន្នន័យ Cloud ទាំងអស់?')) return; try{ const rows=await clRest('sync_kv?select=key,version'); rows.forEach(r=>{ CK[r.key]={v:r.version,h:''}; }); Object.keys(clChunks()).forEach(k=>{ if(CK[k]) CK[k].h=''; }); CB={}; await cloudSync(); alert('បានផ្ញើរួច'); }catch(e){ alert('បរាជ័យ: '+(e.message||e)); } render(); }
 async function cloudForcePull(){ if(!confirm('ទាញពី Cloud ជំនួសទិន្នន័យម៉ាស៊ីននេះ? (ការកែមិនទាន់ផ្ញើនឹងបាត់)')) return; try{ await clLoadBase(); const r=await cloudRound(true); await idbOnly(); alert('បានទាញរួច'); cloudSt='ok'; }catch(e){ alert('បរាជ័យ: '+(e.message||e)); } cloudMark(); render(); }
+
+function cloudOff(){ if(!confirm('បិទ Cloud? ទិន្នន័យក្នុងម៉ាស៊ីននេះនៅដដែល ហើយលែងធ្វើសមកាលកម្មជាមួយម៉ាស៊ីនផ្សេង។ បើកវិញបានគ្រប់ពេល។')) return; CL.on=false; clSaveCfg(); cloudSignOut(); clearInterval(cloudPoll); render(); }
+function cloudOn(){ if(!confirm('បើក Cloud? ពេលចូលលើកក្រោយ ត្រូវចូលដោយ username/ពាក្យសម្ងាត់ ហើយទិន្នន័យនឹងធ្វើសមកាលកម្មជាមួយម៉ាស៊ីនផ្សេង។')) return; CL.on=true; clSaveCfg(); me=null; sessionStorage.removeItem('hrp_sess'); render(); }
 
 /* ---------- ការរក្សាទុក: IndexedDB (ធំជាង localStorage ~5MB ដែលនឹងពេញក្នុង ២–៣ ខែ) ---------- */
 const DBN='hrpay_db', STORE='kv';
