@@ -1130,7 +1130,8 @@ async function doLogin(){
         /* ទិន្នន័យចាស់ក្នុងម៉ាស៊ីននេះ + Cloud មិនទាន់មាន admin → ផ្ទេរស្វ័យប្រវត្តិ */
         const has=await cloudCheckAdmin(); const lu=S&&S.users.find(x=>x.username.toLowerCase()===un&&x.active&&x.role==='admin');
         if(has===false&&lu&&pwOK(lu,pw)){ try{ await cloudFirstAdmin(un,pw); }catch(e2){ return fail('Cloud: '+(e2.message||e2)); } }
-        else return fail('ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ'); }
+        else if(has===null){ offline=true; }   /* មិនអាចសួរ Cloud (SQL មិនទាន់រត់/schema មិនបានបើក) → ប្រើទិន្នន័យក្នុងម៉ាស៊ីននេះ */
+        else return fail('ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ (Cloud មាន admin រួចហើយ — ត្រូវប្រើគណនី Cloud)'); }
       else return fail(m); }
     if(!offline){ try{ await clLoadBase(); const had=!!(S&&S.users.length); await cloudSync(); if(!S||!S.users.length){ return fail('Cloud នៅទទេ — សូមឲ្យ admin ចូលដំបូង'); } cloudStart(); }catch(e){ return fail('Cloud: '+(e.message||e)); } }
   }
@@ -1140,7 +1141,7 @@ async function doLogin(){
   if(!u.active) return fail('គណនីនេះត្រូវបានបិទ');
   if(offline||!CL.on){
     if(u.lockUntil>Date.now()) return fail(`គណនីត្រូវបានចាក់សោ — សាកល្បងម្តងទៀតក្រោយ ${Math.ceil((u.lockUntil-Date.now())/60000)} នាទី`);
-    if(!pwOK(u,pw)){ u.fails=(u.fails||0)+1; if(u.fails>=sec.maxFails){ u.lockUntil=Date.now()+sec.lockMin*60000; u.fails=0; log('ចាក់សោគណនី',u.username); } else log('ចូលបរាជ័យ',u.username); save(); return fail('ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ'); } }
+    if(!pwOK(u,pw)){ u.fails=(u.fails||0)+1; if(u.fails>=sec.maxFails){ u.lockUntil=Date.now()+sec.lockMin*60000; u.fails=0; log('ចាក់សោគណនី',u.username); } else log('ចូលបរាជ័យ',u.username); save(); return fail('ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ'+(CL.on&&cloudMsg?' • Cloud: '+cloudMsg:'')); } }
   u.fails=0; u.lockUntil=0; u.lastLogin=new Date().toISOString(); startSession(u); log(offline?'ចូលប្រព័ន្ធ (offline)':'ចូលប្រព័ន្ធ',''); tab=PERM[u.role][0]; save(); render();
 }
 async function doSetup(){
