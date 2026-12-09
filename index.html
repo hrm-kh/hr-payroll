@@ -280,7 +280,8 @@ const Engine = (() => {
     }
     return Math.round(tax);
   }
-  function computePayroll(emp, ym, recs, shift, S, adjustments, loanInstallments){
+  function computePayroll(emp, ym, recs, shift, S, adjustments, loanInstallments, opts){
+    opts = opts || {};
     const lines = [], warnings = [];
     const dim = daysInMonth(ym);
     const first = parseDate(ym+'-01'), last = parseDate(ym+'-'+pad(dim));
@@ -289,10 +290,25 @@ const Engine = (() => {
     if (start < first) start = first;
     if (end > last) end = last;
     const employedDays = end < start ? 0 : Math.round((end - start)/86400000) + 1;
-    const base = Math.round(emp.baseSalary * employedDays / dim);
-    lines.push({type:'earn', kind:'base', label: employedDays<dim ? `ប្រាក់ខែគោល (pro-rata ${employedDays}/${dim} ថ្ងៃ)` : 'ប្រាក់ខែគោល', amount: base});
+    const pt = emp.payType || 'monthly';
+    let base;
+    if (pt === 'daily'){
+      const pd = recs.filter(r => r.status==='present' || r.status==='leave_paid').length;
+      base = Math.round(emp.baseSalary * pd);
+      lines.push({type:'earn', kind:'base', label:`ប្រាក់ឈ្នួលប្រចាំថ្ងៃ ${pd} ថ្ងៃ × ${Math.round(emp.baseSalary).toLocaleString('en-US')}`, amount: base, qty: pd});
+    } else if (pt === 'piece'){
+      const pcs = opts.pieces || [];
+      const pc = Math.round(pcs.reduce((s,p)=>s + (+p.qty||0)*(+p.rate||0), 0));
+      lines.push({type:'earn', kind:'base', label:`ប្រាក់ឈ្នួលតាមដុំ (${pcs.reduce((s,p)=>s+(+p.qty||0),0)} ដុំ)`, amount: pc});
+      base = pc;
+      const guar = Math.round(emp.baseSalary * employedDays / dim);
+      if (guar > pc){ lines.push({type:'earn', kind:'base', label:'បំពេញឲ្យដល់ប្រាក់ឈ្នួលធានា', amount: guar - pc}); base = guar; }
+    } else {
+      base = Math.round(emp.baseSalary * employedDays / dim);
+      lines.push({type:'earn', kind:'base', label: employedDays<dim ? `ប្រាក់ខែគោល (pro-rata ${employedDays}/${dim} ថ្ងៃ)` : 'ប្រាក់ខែគោល', amount: base});
+    }
 
-    const hourly = emp.baseSalary / S.workDays / S.hoursPerDay;
+    const hourly = pt==='daily' ? emp.baseSalary / S.hoursPerDay : emp.baseSalary / S.workDays / S.hoursPerDay;
     const otMin = {};
     for (const r of recs){
       if (!r.otApproved) continue;
@@ -312,6 +328,11 @@ const Engine = (() => {
       lines.push({type:'earn', kind:'allow', label:`ប្រាក់ឧបត្ថម្ភ: ${a.name}`, amount:a.amount, taxable:!!a.taxable});
       if (a.taxable) taxableAllow += a.amount; else nonTaxAllow += a.amount;
     }
+    for (const b of (opts.bonuses||[])){
+      if (!b.amount) continue;
+      lines.push({type:'earn', kind:'allow', label:b.label, amount:b.amount, taxable:!!b.taxable});
+      if (b.taxable) taxableAllow += b.amount; else nonTaxAllow += b.amount;
+    }
     let adjPos = 0;
     for (const j of adjustments){
       if (j.amount >= 0 && j.nonTax){ nonTaxAllow += j.amount; lines.push({type:'earn', kind:'adj', label:j.reason, amount:j.amount, taxable:false}); }
@@ -319,8 +340,8 @@ const Engine = (() => {
       else lines.push({type:'ded', kind:'adjded', label:`កែតម្រូវ: ${j.reason}`, amount:-j.amount});
     }
     const absent = recs.filter(r => r.status==='absent' || r.status==='leave_unpaid').length;
-    const absAmt = Math.round(emp.baseSalary / S.workDays * absent);
-    if (absent) lines.push({type:'ded', kind:'absence', label:`អវត្តមាន/ច្បាប់គ្មានប្រាក់ ${absent} ថ្ងៃ`, amount:absAmt});
+    const absAmt = pt==='monthly' ? Math.round(emp.baseSalary / S.workDays * absent) : 0;
+    if (absent && absAmt) lines.push({type:'ded', kind:'absence', label:`អវត្តមាន/ច្បាប់គ្មានប្រាក់ ${absent} ថ្ងៃ`, amount:absAmt});
 
     const otAmt = lines.filter(l=>l.kind==='ot').reduce((s,l)=>s+l.amount,0);
     const gross = base + otAmt + taxableAllow + nonTaxAllow + adjPos;
@@ -710,8 +731,9 @@ grant usage, select on all sequences in schema hrp to authenticated;
 <script id="app-code">
 /* HR-Payroll Master V0.1.0 — ផែនទីកូដ: [Engine ខាងលើ] → state/IndexedDB → auth/users → helpers → ទិន្នន័យសាកល្បង → បុគ្គលិក → វេន → វត្តមាន → OT → ប្រាក់បៀវត្ស → គណនេយ្យ → របាយការណ៍ → ការកំណត់ → កំណត់ហេតុ → Flowchart → Dev/Tests */
 /* ===== [V0.1.0] សម្គាល់កំណែ — ពេលកែសម្រួលក្រោយ សូមបង្កើនលេខនេះ ហើយបន្ថែមក្នុង CHANGELOG ===== */
-const APP_VERSION='V0.4.0';
+const APP_VERSION='V0.5.0';
 const CHANGELOG=[
+ ['V0.5.0','2026-12-09','ថ្មី: ច្បាប់ឈប់សម្រាក (សំណើ/អនុម័ត/សមតុល្យ), ប្រាក់រង្វាន់តាមលក្ខខណ្ឌ, ប្រាក់ខែ USD/ប្រចាំថ្ងៃ/តាមដុំ, របាយការណ៍ NSSF & ពន្ធ, ប្រៀបធៀបខែមុន, អនុម័ត ២ កម្រិត, ទំព័របុគ្គលិក។ ទិន្នន័យចាស់មិនប្តូរ'],
  ['V0.4.0','2026-12-09','ថ្មី: ប្រាក់បំណាច់អតីតភាព (ឆមាស, បញ្ចូលប្រាក់ខែមិនជាប់ពន្ធ), បញ្ជីកម្មករម្តងម្កាល (Namelist + ហត្ថលេខា), ប្រាក់ឈ្នួលលាឈប់ (Final settlement), Payslip ថ្មី (YTD, វត្តមាន, ២ជួរ)។ ទិន្នន័យចាស់មិនប្តូរ — បន្ថែមតែវាលថ្មី'],
  ['V0.3.2','2026-12-08','កែកំហុស: ពេល Cloud ត្រូវបានកំណត់ឡើងវិញ ម៉ាស៊ីនចាស់លែងយកទិន្នន័យទទេជំនួសទិន្នន័យរបស់ខ្លួន — បញ្ចូលគ្នាវិញ'],
  ['V0.3.1','2026-12-08','Snapshot ប្រចាំថ្ងៃក្នុង Cloud + ស្ដារ; ប៊ូតុង 💾 បម្រុងទុកភ្លាម; ការរំលឹកនៅ Dashboard ពេលមិនបម្រុងទុក > ៧ ថ្ងៃ; admin លំនាំដើមក្នុង SQL'],
@@ -822,7 +844,8 @@ const EN={
 'ចូល Cloud — HR · Payroll':'Cloud sign-in — HR · Payroll','បង្កើតគណនីថ្មី':'Create new account','បង្កើតគណនី':'Create account','ចូល Cloud':'Sign in to Cloud','ចាកចេញ Cloud':'Sign out of Cloud','ស្ថានភាព៖':'Status:','បានចូល':'Signed in','មិនទាន់ចូល':'Not signed in','មិនទាន់បើក':'Not enabled','ធ្វើសមកាលកម្មរួច':'Synced','កំពុងផ្ញើ…':'Sending…','ប៉ះទង្គិច':'Conflict','ធ្វើសមកាលកម្មឥឡូវ':'Sync now','សមកាលកម្ម':'Synchronization','ចូល Cloud (ប្រើទិន្នន័យដែលមានស្រាប់)':'Sign in to Cloud (use existing data)','រក្សាទុក URL/Key':'Save URL/Key','ប្រើតែក្នុងម៉ាស៊ីននេះ (offline)':'Use this device only (offline)',
 'ចូលប្រព័ន្ធ':'Sign in','ជាលើកដំបូង? ចាប់ផ្តើមប្រព័ន្ធថ្មី':'First time? Start a new system','ប្រើតែក្នុងម៉ាស៊ីននេះ (offline)':'Use this device only (offline)','ត្រឡប់ទៅចូលតាម Cloud':'Back to Cloud sign-in','កំពុងចូល…':'Signing in…','សូមបញ្ចូល username និងពាក្យសម្ងាត់':'Please enter username and password',
 '💾 បម្រុងទុក':'💾 Backup','បម្រុងទុក JSON ភ្លាមៗ (ទាញយកឯកសារ)':'Backup JSON now (downloads a file)','Snapshot ក្នុង Cloud':'Cloud snapshots','ថត snapshot ឥឡូវ':'Take snapshot now','កាលបរិច្ឆេទ':'Date','ប្រភេទ':'Type','ដោយ':'By','ទំហំ':'Size','↩ ស្ដារ':'↩ Restore','ស្វ័យប្រវត្តិ':'Automatic','ដោយដៃ':'Manual','មុនស្ដារ':'Before restore','មិនទាន់ធ្លាប់បម្រុងទុក JSON — ចុច 💾 ខាងលើ':'No JSON backup yet — click 💾 above',
-'ប្រាក់បំណាច់អតីតភាព':'Seniority indemnity','កម្មករម្តងម្កាល':'Casual workers','ប្រាក់ឈ្នួលលាឈប់':'Resignation pay','បញ្ជីបើកប្រាក់ឈ្នួលកម្មករម្តងម្កាល':'Wage of casual workers namelist','ប័ណ្ណទូទាត់ប្រាក់ឈ្នួលលាឈប់':'Final settlement','ប្រវត្តិការលាឈប់':'Resignation history','ថ្ងៃធ្វើការចុងក្រោយ':'Last working day','មូលហេតុ':'Reason','លាឈប់ដោយខ្លួនឯង':'Resigned','ផុតកិច្ចសន្យា (CDD)':'End of contract (CDD)','និយោជកបញ្ឈប់':'Dismissed by employer','អតីតភាព':'Service length','ឆមាស':'Semester','ប្រាក់ទទួល':'Net received','ហត្ថលេខា/ស្នាមមេដៃ':'Signature/thumbprint','ចំនួនថ្ងៃ':'Days','ប្រាក់ឈ្នួល/ថ្ងៃ (៛)':'Daily wage (KHR)','បោះបង់':'Undo'
+'ប្រាក់បំណាច់អតីតភាព':'Seniority indemnity','កម្មករម្តងម្កាល':'Casual workers','ប្រាក់ឈ្នួលលាឈប់':'Resignation pay','បញ្ជីបើកប្រាក់ឈ្នួលកម្មករម្តងម្កាល':'Wage of casual workers namelist','ប័ណ្ណទូទាត់ប្រាក់ឈ្នួលលាឈប់':'Final settlement','ប្រវត្តិការលាឈប់':'Resignation history','ថ្ងៃធ្វើការចុងក្រោយ':'Last working day','មូលហេតុ':'Reason','លាឈប់ដោយខ្លួនឯង':'Resigned','ផុតកិច្ចសន្យា (CDD)':'End of contract (CDD)','និយោជកបញ្ឈប់':'Dismissed by employer','អតីតភាព':'Service length','ឆមាស':'Semester','ប្រាក់ទទួល':'Net received','ហត្ថលេខា/ស្នាមមេដៃ':'Signature/thumbprint','ចំនួនថ្ងៃ':'Days','ប្រាក់ឈ្នួល/ថ្ងៃ (៛)':'Daily wage (KHR)','បោះបង់':'Undo',
+'ច្បាប់ឈប់សម្រាក':'Leave','សំណើច្បាប់':'Leave requests','សមតុល្យច្បាប់':'Leave balance','ច្បាប់ប្រចាំឆ្នាំ':'Annual leave','ច្បាប់ឈឺ':'Sick leave','ច្បាប់ពិសេស':'Special leave','ច្បាប់មាតុភាព':'Maternity leave','ច្បាប់គ្មានប្រាក់':'Unpaid leave','ដាក់ស្នើ':'Submit','រង់ចាំ':'Pending','បដិសេធ':'Reject','ការងារតាមដុំ':'Piece work','ទំព័ររបស់ខ្ញុំ':'My page','ប្រភេទប្រាក់ឈ្នួល':'Pay type','ប្រចាំខែ':'Monthly','ប្រចាំថ្ងៃ':'Daily','តាមដុំ':'Piece-rate','ប្រៀបធៀប':'Compare','គោលការណ៍ HR':'HR policy','ប្រាក់រង្វាន់ & ឧបត្ថម្ភតាមលក្ខខណ្ឌ':'Conditional bonuses & allowances'
 };
 
 let lang=localStorage.getItem('hrp_lang')||'km';
@@ -851,6 +874,7 @@ const baseSettings = () => ({
   otLabels:{normal:'ធម្មតា', night:'យប់', rest:'ថ្ងៃអាទិត្យ', holiday:'ថ្ងៃបុណ្យ'},
   nssf:{empRate:0.02, erRate:0.054, ceiling:1200000},
   taxBrackets:[{from:0,to:1500000,rate:0},{from:1500000,to:2000000,rate:0.05},{from:2000000,to:8500000,rate:0.10},{from:8500000,to:12500000,rate:0.15},{from:12500000,to:null,rate:0.20}],
+  bonuses:[], leaveAnnual:18, twoStep:false, allowEmpLogin:false, sevDaysPerHalf:7.5, cddSeverance:0.05,
   holidays:[], exchangeRate:4100, dueDays:{nssf:15,tax:20}, payMode:'khr',
   denomKHR:[100000,50000,20000,10000,5000,2000,1000,500,100].map(v=>({v,on:true})), denomUSD:[100,50,20,10,5,1].map(v=>({v,on:true})),
   security:{idleMin:30,maxFails:5,lockMin:15,minPwLen:8}
@@ -1024,9 +1048,9 @@ const uid=p=>p+Math.random().toString(36).slice(2,9);
 const shiftOf=id=>S.shifts.find(s=>s.id===id)||S.shifts[0];
 const empOf=id=>S.employees.find(e=>e.id===id);
 const monthLocked=ym=>{ const p=S.periods[ym]; return !!p && p.status!=='draft'; };
-const PERM={admin:['dash','emp','shift','att','ot','pay','sev','casual','resign','acct','rep','flow','set','audit','dev'],hr:['dash','emp','shift','att','casual','rep','flow'],supervisor:['dash','att','ot','flow'],accountant:['dash','att','pay','sev','casual','resign','acct','rep','flow','audit']};
-const NAV=[['ទូទៅ',[['dash','📊','ទិដ្ឋភាពទូទៅ'],['flow','🧭','ដំណើរការ (Flowchart)']]],
- ['ធនធានមនុស្ស',[['emp','👥','បុគ្គលិក'],['shift','🕒','វេនការងារ'],['att','✅','វត្តមាន'],['ot','⏱️','បន្ថែមម៉ោង (OT)']]],
+const PERM={admin:['dash','emp','shift','att','leave','piece','ot','pay','sev','casual','resign','acct','rep','flow','set','audit','dev'],hr:['dash','emp','shift','att','leave','piece','casual','rep','flow'],supervisor:['dash','att','piece','ot','flow'],accountant:['dash','att','pay','sev','casual','resign','acct','rep','flow','audit'],employee:['me']};
+const NAV=[['ទូទៅ',[['me','🙋','ទំព័ររបស់ខ្ញុំ'],['dash','📊','ទិដ្ឋភាពទូទៅ'],['flow','🧭','ដំណើរការ (Flowchart)']]],
+ ['ធនធានមនុស្ស',[['emp','👥','បុគ្គលិក'],['shift','🕒','វេនការងារ'],['att','✅','វត្តមាន'],['leave','🌴','ច្បាប់ឈប់សម្រាក'],['piece','🧵','ការងារតាមដុំ'],['ot','⏱️','បន្ថែមម៉ោង (OT)']]],
  ['ហិរញ្ញវត្ថុ',[['pay','💵','ប្រាក់បៀវត្ស'],['sev','🎁','ប្រាក់បំណាច់អតីតភាព'],['casual','👷','កម្មករម្តងម្កាល'],['resign','🚪','ប្រាក់ឈ្នួលលាឈប់'],['acct','📒','គណនេយ្យ'],['rep','📑','របាយការណ៍']]],
  ['ប្រព័ន្ធ',[['set','⚙️','ការកំណត់'],['audit','🛡️','កំណត់ហេតុ'],['dev','🧩','ប្រព័ន្ធ/SQL']]]];
 const can=t=>PERM[role].includes(t);
@@ -1047,18 +1071,19 @@ function calc(ym){
     const recs=S.attendance.filter(a=>a.empId===e.id&&a.date.startsWith(ym));
     const adj=S.adjustments.filter(j=>j.empId===e.id&&j.applyMonth===ym);
     const loans=S.loans.filter(l=>l.empId===e.id).flatMap(l=>l.installments.filter(i=>i.month===ym&&!i.paid));
-    return {...Engine.computePayroll(e,ym,recs,shiftOf(e.shiftId),S.settings,adj,loans),code:e.code,name:e.nameKm,dept:e.dept};
+    return {...Engine.computePayroll(effEmp(e),ym,recs,shiftOf(e.shiftId),S.settings,adj,loans,payOpts(e,ym,recs)),code:e.code,name:e.nameKm,dept:e.dept};
   });
 }
 const getItems=ym=>S.periods[ym]?.items||calc(ym);
 function pendingOT(ym){ return S.attendance.filter(a=>a.date.startsWith(ym)&&!a.otApproved&&Engine.otFor(a,shiftOf(empOf(a.empId)?.shiftId),S.settings).minutes>0); }
 function runPayroll(ym){ const p=S.periods[ym]; if(p&&p.status!=='draft') return 'ខែនេះមិនមែន Draft ទេ';
-  S.periods[ym]={status:'draft',items:calc(ym),rules:null,createdAt:new Date().toISOString()}; log('គណនា Draft',ym); return null; }
+  S.periods[ym]={status:'draft',items:calc(ym),rules:null,createdAt:new Date().toISOString(),checkedBy:null}; log('គណនា Draft',ym); return null; }
 function nextMonthDate(ym,day){ const [y,m]=ym.split('-').map(Number); const d=new Date(y,m,day); return Engine.fmtDate(d); }
 function setPeriodStatus(ym,next){
   const p=S.periods[ym]; if(!p) return 'មិនទាន់មាន Draft';
   if(next==='approved'&&S.attendance.some(a=>a.review&&a.date.startsWith(ym))) return 'មានវត្តមានខ្វះម៉ោងចូល/ចេញ (⚠) ត្រូវពិនិត្យ/កែជាមុន';
   if(next==='approved'&&p.items.some(i=>i.net<0)) return 'មានប្រាក់សុទ្ធអវិជ្ជមាន សូមដោះស្រាយមុន';
+  if(next==='approved'&&S.settings.twoStep){ if(!p.checkedBy) return 'ត្រូវ ☑ ពិនិត្យ ជាមុន (អនុម័ត ២ កម្រិត)'; if(me&&p.checkedBy===me.username&&S.users.filter(u=>u.active&&['admin','accountant'].includes(u.role)).length>1) return 'អ្នកពិនិត្យ និងអ្នកអនុម័ត ត្រូវជាមនុស្សផ្សេងគ្នា'; }
   if(next==='locked'){
     p.rules=JSON.parse(JSON.stringify(S.settings));
     S.loans.forEach(l=>l.installments.forEach(i=>{ if(i.month===ym) i.paid=true; }));
@@ -1073,7 +1098,7 @@ function setPeriodStatus(ym,next){
     const net=p.items.reduce((s,i)=>s+i.net,0);
     S.journal.push({id:uid('j'),date:todayStr(),month:ym,ref:'PAY-'+ym,memo:`បើកប្រាក់បៀវត្ស ${mkh(ym)}`,lines:[{acct:'2100',dr:net,cr:0},{acct:'1010',dr:0,cr:net}]});
   }
-  p.status=next; log('ស្ថានភាពប្រាក់បៀវត្ស '+ym,next); return null;
+  p[next+'By']=me?.username; p[next+'At']=new Date().toISOString(); p.status=next; log('ស្ថានភាពប្រាក់បៀវត្ស '+ym,next); return null;
 }
 function payLiab(id){
   const l=S.liabs.find(x=>x.id===id); if(!l||l.paid) return;
@@ -1121,9 +1146,9 @@ function render(){
   document.getElementById('side').innerHTML=`<div class="brand"><i>🏭</i><div>HR · Payroll <span style="font-size:11px;background:#2563eb;border-radius:6px;padding:1px 6px">${APP_VERSION}</span><small>${esc(S.settings.company)}</small></div></div>`+
    NAV.map(([g,items])=>{ const vis=items.filter(i=>can(i[0])); return vis.length?`<div class="grp">${g}</div>`+vis.map(([k,ic,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')"><span>${ic}</span>${l}${k==='ot'&&pend?`<span class="badge">${pend}</span>`:''}</button>`).join(''):''; }).join('')+
    `<div class="sidefoot">${S.demo?'⚠️ ទិន្នន័យសាកល្បង<br>':''}ទិន្នន័យរក្សាក្នុង browser នេះ</div>`;
-  const label={dash:'ទិដ្ឋភាពទូទៅ',emp:'បុគ្គលិក',shift:'វេនការងារ',att:'វត្តមាន',ot:'បន្ថែមម៉ោង (OT)',pay:'ប្រាក់បៀវត្ស',sev:'ប្រាក់បំណាច់អតីតភាព',casual:'កម្មករម្តងម្កាល',resign:'ប្រាក់ឈ្នួលលាឈប់',acct:'គណនេយ្យ',rep:'របាយការណ៍',flow:'ដំណើរការ (Flowchart)',set:'ការកំណត់',audit:'កំណត់ហេតុ',dev:'ប្រព័ន្ធ / SQL'}[tab];
+  const label={me:'ទំព័ររបស់ខ្ញុំ',leave:'ច្បាប់ឈប់សម្រាក',piece:'ការងារតាមដុំ',dash:'ទិដ្ឋភាពទូទៅ',emp:'បុគ្គលិក',shift:'វេនការងារ',att:'វត្តមាន',ot:'បន្ថែមម៉ោង (OT)',pay:'ប្រាក់បៀវត្ស',sev:'ប្រាក់បំណាច់អតីតភាព',casual:'កម្មករម្តងម្កាល',resign:'ប្រាក់ឈ្នួលលាឈប់',acct:'គណនេយ្យ',rep:'របាយការណ៍',flow:'ដំណើរការ (Flowchart)',set:'ការកំណត់',audit:'កំណត់ហេតុ',dev:'ប្រព័ន្ធ / SQL'}[tab];
   document.getElementById('title').textContent=label+' — '+mkh(month);
-  document.getElementById('app').innerHTML=({dash:vDash,emp:vEmp,shift:vShift,att:vAtt,ot:vOT,pay:vPay,sev:vSev,casual:vCasual,resign:vResign,acct:vAcct,rep:vRep,flow:vFlow,set:vSet,audit:vAudit,dev:vDev})[tab]();
+  document.getElementById('app').innerHTML=({me:vMe,leave:vLeave,piece:vPiece,dash:vDash,emp:vEmp,shift:vShift,att:vAtt,ot:vOT,pay:vPay,sev:vSev,casual:vCasual,resign:vResign,acct:vAcct,rep:vRep,flow:vFlow,set:vSet,audit:vAudit,dev:vDev})[tab]();
   document.getElementById('side').classList.remove('open');
 }
 const go=t=>{ tab=t; render(); window.scrollTo(0,0); };
@@ -1133,7 +1158,7 @@ function ensureShape(d){
   d.users=d.users||[]; d.lists=Object.assign(defaultLists(),d.lists||{}); d.meta=d.meta||{created:new Date().toISOString(),lastBackup:null}; d.errlog=d.errlog||[];
   const base=baseSettings(); for(const k of Object.keys(base)) if(d.settings[k]===undefined) d.settings[k]=base[k];
   for(const k of Object.keys(base.security)) if(d.settings.security[k]===undefined) d.settings.security[k]=base.security[k];
-  d.casual=d.casual||[]; d.settlements=d.settlements||[]; d.adjustments=d.adjustments||[]; d.loans=d.loans||[];
+  d.casual=d.casual||[]; d.settlements=d.settlements||[]; d.leaves=d.leaves||[]; d.pieces=d.pieces||[]; d.adjustments=d.adjustments||[]; d.loans=d.loans||[];
   d.audit=d.audit||[]; d.journal=d.journal||[]; d.liabs=d.liabs||[]; d.history=d.history||[]; return d;
 }
 const newSalt=()=>Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -1218,15 +1243,18 @@ function savePw(id){ const u=S.users.find(x=>x.id===id), self=u.id===me.id, e=do
 const activeAdmins=()=>S.users.filter(u=>u.active&&u.role==='admin');
 function userForm(id){ const u=id?S.users.find(x=>x.id===id):{username:'',name:'',role:'hr',active:true};
   modal(`<h3>${id?'កែអ្នកប្រើ':'បង្កើតអ្នកប្រើថ្មី'}</h3><div class="f"><label>Username<input id="u_un" value="${esc(u.username)}" ${id?'disabled':''}></label><label>ឈ្មោះពេញ<input id="u_nm" value="${esc(u.name)}"></label>
-  <label>Role<select id="u_rl">${Object.keys(PERM).map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select></label>${id?'':`<label>ពាក្យសម្ងាត់ (≥ ${S.settings.security.minPwLen} តួ)<input type="password" id="u_pw"></label>`}</div>
+  <label>Role<select id="u_rl">${Object.keys(PERM).map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select></label><label>ភ្ជាប់បុគ្គលិក (សម្រាប់ role employee)<select id="u_emp"><option value="">—</option>${S.employees.filter(e=>e.status==='active'||e.id===u.empId).map(e=>`<option value="${e.id}" ${e.id===u.empId?'selected':''}>${esc(e.code)} ${esc(e.nameKm)}</option>`).join('')}</select></label>${id?'':`<label>ពាក្យសម្ងាត់ (≥ ${S.settings.security.minPwLen} តួ)<input type="password" id="u_pw"></label>`}</div>
+  <div class="note warn" style="font-size:12px">Role <b>employee</b>៖ ឃើញតែទំព័ររបស់ខ្លួន។ ប៉ុន្តែ browser របស់គេនៅតែទាញទិន្នន័យទាំងមូល (រួមទាំងប្រាក់ខែអ្នកដទៃ) — អ្នកជំនាញអាចមើលបាន។ បើក "អនុញ្ញាតបុគ្គលិកចូល" ក្នុង ការកំណត់ → អត្រា ជាមុន ហើយប្រើតែលើឧបករណ៍ក្រុមហ៊ុន។</div>
   <p id="u_err" style="color:var(--bad)"></p><p><button class="b" onclick="saveUser('${id||''}')">រក្សាទុក</button> <button class="b g" onclick="closeModal()">បោះបង់</button></p>`); }
-function saveUser(id){ const err=document.getElementById('u_err'), nm=val('u_nm').trim(), rl=val('u_rl');
+function saveUser(id){ const err=document.getElementById('u_err'), nm=val('u_nm').trim(), rl=val('u_rl'), ue=val('u_emp');
   if(!nm) return err.textContent='សូមបញ្ចូលឈ្មោះ';
-  if(id){ const u=S.users.find(x=>x.id===id); if(u.role==='admin'&&rl!=='admin'&&activeAdmins().length<=1&&u.active) return err.textContent='ត្រូវមាន Admin សកម្មយ៉ាងតិចម្នាក់'; u.name=nm; u.role=rl; log('កែអ្នកប្រើ',u.username+' → '+rl); if(CL.on&&CS) cloudWarn(cloudEnsureUser(u.username,'',rl,u.active)); }
+  if(rl==='employee'&&!S.settings.allowEmpLogin) return err.textContent='សូមបើក "អនុញ្ញាតបុគ្គលិកចូល" ក្នុង ការកំណត់ → អត្រា ជាមុន';
+  if(rl==='employee'&&!ue) return err.textContent='សូមភ្ជាប់បុគ្គលិក';
+  if(id){ const u=S.users.find(x=>x.id===id); if(u.role==='admin'&&rl!=='admin'&&activeAdmins().length<=1&&u.active) return err.textContent='ត្រូវមាន Admin សកម្មយ៉ាងតិចម្នាក់'; u.name=nm; u.role=rl; u.empId=ue||undefined; log('កែអ្នកប្រើ',u.username+' → '+rl); if(CL.on&&CS) cloudWarn(cloudEnsureUser(u.username,'',rl,u.active)); }
   else { const un=val('u_un').trim().toLowerCase(), pw=document.getElementById('u_pw').value;
     if(!/^[a-z0-9._-]{3,30}$/.test(un)) return err.textContent='username ត្រូវមាន ៣–៣០ តួ (a-z, 0-9, . _ -)'; if(S.users.some(x=>x.username===un)) return err.textContent='username ស្ទួន';
     if(pw.length<S.settings.security.minPwLen) return err.textContent=`ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ${S.settings.security.minPwLen} តួ`;
-    S.users.push(makeUser(un,nm,rl,pw)); log('បង្កើតអ្នកប្រើ',un+' ('+rl+')'); if(CL.on&&CS) cloudWarn(cloudEnsureUser(un,pw,rl)); }
+    S.users.push(makeUser(un,nm,rl,pw,ue?{empId:ue}:{})); log('បង្កើតអ្នកប្រើ',un+' ('+rl+')'); if(CL.on&&CS) cloudWarn(cloudEnsureUser(un,pw,rl)); }
   save(); closeModal(); render(); }
 function toggleUser(id){ const u=S.users.find(x=>x.id===id); if(u.active&&u.role==='admin'&&activeAdmins().length<=1) return alert('ត្រូវមាន Admin សកម្មយ៉ាងតិចម្នាក់'); if(u.id===me.id) return alert('មិនអាចបិទគណនីខ្លួនឯង'); u.active=!u.active; log(u.active?'បើកអ្នកប្រើ':'បិទអ្នកប្រើ',u.username); if(CL.on&&CS) cloudWarn(clRpc('sync_set_active',{p_email:clEmail(u.username),p_active:u.active})); save(); render(); }
 function unlockUser(id){ const u=S.users.find(x=>x.id===id); u.lockUntil=0; u.fails=0; log('ដោះសោអ្នកប្រើ',u.username); save(); render(); }
@@ -1310,7 +1338,7 @@ function vEmp(){
    <label>ស្ថានភាព<select onchange="UI.empSt=this.value;render()"><option value="active" ${UI.empSt==='active'?'selected':''}>ធ្វើការ</option><option value="inactive" ${UI.empSt==='inactive'?'selected':''}>បិទ</option><option value="" ${UI.empSt===''?'selected':''}>ទាំងអស់</option></select></label></div>
    <div class="scroll"><table><tr><th>កូដ</th><th>ឈ្មោះ</th><th>ភេទ</th><th>ផ្នែក / តួនាទី</th><th>វេន</th><th>កិច្ចសន្យា</th><th>ថ្ងៃចូល</th><th class="n">ប្រាក់ខែ</th><th>ស្ថានភាព</th><th></th></tr>
    ${list.map(e=>`<tr ondblclick="empForm('${e.id}')" title="ចុច ២ដង ដើម្បីមើល/កែ"><td>${esc(e.code)}</td><td><b>${esc(e.nameKm)}</b><br><small style="color:var(--mute)">${esc(e.nameEn)}</small></td><td>${e.gender==='F'?'ស្រី':'ប្រុស'}</td><td>${esc(e.dept)}<br><small style="color:var(--mute)">${esc(e.position)}</small></td><td>${esc(shiftOf(e.shiftId)?.name||'-')}</td><td>${esc(e.contract)}</td><td>${esc(e.hireDate)}</td>
-   <td class="n">${seeSal?R(e.baseSalary):'••••'}</td><td><span class="tag ${e.status==='active'?'ok':'bad'}">${e.status==='active'?'ធ្វើការ':'បិទ'}</span></td>
+   <td class="n">${seeSal?(e.salaryCurrency==='USD'?'$'+e.baseSalary:R(e.baseSalary))+(e.payType==='daily'?'/ថ្ងៃ':e.payType==='piece'?' ធានា':''):'••••'}</td><td><span class="tag ${e.status==='active'?'ok':'bad'}">${e.status==='active'?'ធ្វើការ':'បិទ'}</span></td>
    <td style="white-space:nowrap"><button class="b g sm" onclick="empForm('${e.id}')">កែ</button> <button class="b g sm" onclick="toggleEmp('${e.id}')">${e.status==='active'?'បិទ':'បើក'}</button></td></tr>`).join('')||'<tr><td colspan="10" class="empty">មិនទាន់មានបុគ្គលិក — ចុច "បន្ថែម" ឬ "នាំចូល CSV"</td></tr>'}</table></div></div>`;
 }
 function empForm(id,keepOpen){
@@ -1326,7 +1354,7 @@ function empForm(id,keepOpen){
    <label>ប្រភេទកិច្ចសន្យា<select id="f_con">${[...new Set([...L.contracts,e.contract])].map(c=>`<option ${c===e.contract?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
    <label>ថ្ងៃចូលធ្វើការ<input type="date" id="f_hire" value="${esc(e.hireDate)}"></label><label>ថ្ងៃឈប់/ផុតកិច្ចសន្យា<input type="date" id="f_end" value="${esc(e.endDate)}"></label>
    <label>វេនលំនាំដើម<select id="f_shift">${S.shifts.map(s=>`<option value="${s.id}" ${s.id===e.shiftId?'selected':''}>${esc(s.name)} ${s.start}-${s.end}</option>`).join('')}</select></label>
-   <label>ប្រាក់ខែគោល (៛) *<input type="number" id="f_sal" value="${esc(e.baseSalary)}"></label><label>ឬបញ្ចូលជា USD (បម្លែង @${S.settings.exchangeRate})<input type="number" step="0.01" placeholder="ឧ. 250" onchange="document.getElementById('f_sal').value=Math.round(this.value*S.settings.exchangeRate/100)*100"></label><label>អ្នកពឹងផ្អែក<input type="number" id="f_dep" value="${e.dependents}"></label>
+   <label>ប្រាក់ខែគោល / ប្រាក់ឈ្នួល/ថ្ងៃ / ប្រាក់ធានា (តាមដុំ) *<input type="number" step="0.01" id="f_sal" value="${esc(e.baseSalary)}"></label><label>ឬបញ្ចូលជា USD (បម្លែង @${S.settings.exchangeRate})<input type="number" step="0.01" placeholder="ឧ. 250" onchange="document.getElementById('f_sal').value=Math.round(this.value*S.settings.exchangeRate/100)*100"></label><label>ប្រភេទប្រាក់ឈ្នួល<select id="f_pt">${PAYTYPES.map(([k,l])=>`<option value="${k}" ${(e.payType||'monthly')===k?'selected':''}>${l}</option>`).join('')}</select></label><label>រូបិយប័ណ្ណប្រាក់ខែ<select id="f_scur"><option value="KHR">៛ រៀល</option><option value="USD" ${e.salaryCurrency==='USD'?'selected':''}>$ ដុល្លារ</option></select></label><label>អ្នកពឹងផ្អែក<input type="number" id="f_dep" value="${e.dependents}"></label>
    <label>វិធីបើកប្រាក់<select id="f_pm">${sel('payMethod',[['cash','សាច់ប្រាក់'],['bank','ធនាគារ/Wing']])}</select></label>
    <label>រូបិយប័ណ្ណបើក<select id="f_pc">${sel('payCurrency',[['','តាមការកំណត់ទូទៅ'],['khr','រៀលតែប៉ុណ្ណោះ'],['usdkhr','ដុល្លារ + រៀល']])}</select></label>
    <label>ធនាគារ<input id="f_bank" list="dl_b" value="${esc(e.bank)}"></label><label>លេខគណនី<input id="f_acc" value="${esc(e.account)}"></label>
@@ -1347,7 +1375,7 @@ function saveEmp(id,again){
   if(end&&hire&&end<hire) return err('ថ្ងៃឈប់ត្រូវនៅក្រោយថ្ងៃចូលធ្វើការ');
   if(val('f_pm')==='bank'&&!val('f_acc').trim()) return err('បើកតាមធនាគារ ត្រូវមានលេខគណនី');
   const al=val('f_al').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const [n,a,t]=l.split(','); return {name:(n||'').trim(),amount:Math.round(+a)||0,taxable:(t||'0').trim()==='1'}; }).filter(a=>a.name&&a.amount>0);
-  const d={code,nameKm:km,nameEn:val('f_en'),gender:val('f_g'),dob:val('f_dob'),nationalId:nid,phone:val('f_ph'),nssfNo:nssf,address:val('f_adr'),dept:val('f_dept').trim(),position:val('f_pos').trim(),contract:val('f_con'),hireDate:hire,endDate:end,shiftId:val('f_shift'),baseSalary:Math.round(sal),dependents:+val('f_dep')||0,payMethod:val('f_pm'),payCurrency:val('f_pc'),bank:val('f_bank').trim(),account:val('f_acc').trim(),nssfExempt:val('f_ne')==='1',allowances:al};
+  const d={code,nameKm:km,nameEn:val('f_en'),gender:val('f_g'),dob:val('f_dob'),nationalId:nid,phone:val('f_ph'),nssfNo:nssf,address:val('f_adr'),dept:val('f_dept').trim(),position:val('f_pos').trim(),contract:val('f_con'),hireDate:hire,endDate:end,shiftId:val('f_shift'),baseSalary:val('f_scur')==='USD'?Math.round(sal*100)/100:Math.round(sal),payType:val('f_pt'),salaryCurrency:val('f_scur'),dependents:+val('f_dep')||0,payMethod:val('f_pm'),payCurrency:val('f_pc'),bank:val('f_bank').trim(),account:val('f_acc').trim(),nssfExempt:val('f_ne')==='1',allowances:al};
   learnLists(d);
   if(id){ const e=empOf(id); ['baseSalary','dept','position','shiftId'].forEach(k=>{ if(e[k]!==d[k]) S.history.push({empId:id,field:k,old:e[k],new:d[k],effective:todayStr(),by:me?.username}); }); Object.assign(e,d); log('កែបុគ្គលិក',code); }
   else { const e={id:uid('e'),status:'active',...d}; S.employees.push(e); S.history.push({empId:e.id,field:'baseSalary',old:null,new:d.baseSalary,effective:d.hireDate,by:me?.username}); log('បន្ថែមបុគ្គលិក',code); }
@@ -1564,7 +1592,8 @@ function vPayMain(){
       return `<tr><td>${esc(i.code)}</td><td>${esc(i.name)}</td><td class="n">${R(i.gross)}</td><td class="n">${R(i.nssfEmp)}</td><td class="n">${R(i.tax)}</td><td class="n">${R(i.deductions)}</td><td class="n"><b>${R(i.net)}</b></td><td>${flags.map(f=>`<span class="tag warn">${esc(f)}</span>`).join(' ')}</td><td style="white-space:nowrap"><button class="b g sm" onclick="payDetail('${i.employeeId}')">លម្អិត</button> <button class="b g sm" onclick="payslip('${i.employeeId}')">Payslip</button></td></tr>`; }).join('');
     body=`${stepper(p)}<div class="row">
      <button class="b g" ${p.status!=='draft'||!fin?'disabled':''} onclick="payAct('run')">🔄 គណនាឡើងវិញ</button>
-     <button class="b ok" ${p.status!=='draft'||!fin?'disabled':''} onclick="payAct('approved')">✔ អនុម័ត</button>
+     ${S.settings.twoStep?`<button class="b ${p.checkedBy?'g':'ok'}" ${p.status!=='draft'||!fin?'disabled':''} onclick="payCheck()">☑ ពិនិត្យ${p.checkedBy?' ('+esc(p.checkedBy)+')':''}</button>`:''}
+     <button class="b ok" ${p.status!=='draft'||role!=='admin'&&S.settings.twoStep||!fin?'disabled':''} onclick="payAct('approved')">✔ អនុម័ត</button>
      <button class="b ok" ${p.status!=='approved'||!fin?'disabled':''} onclick="payAct('locked')">🔒 Lock + បង្កើត Journal</button>
      <button class="b ok" ${p.status!=='locked'||!fin?'disabled':''} onclick="payAct('paid')">💵 បានបើកប្រាក់</button>
      <span class="sp" style="flex:1"></span><button class="b g" onclick="bankXlsx()">🏦 បញ្ជីធនាគារ Excel</button> <button class="b g" onclick="exportBank()">CSV</button> <button class="b g" onclick="payslipAll()">🖨 Payslip ទាំងអស់</button></div>
@@ -1579,8 +1608,8 @@ function vPayMain(){
 }
 function vPay(){
   const h=vPayMain(), i=h.indexOf('<div class="card"><h2>កែតម្រូវ និងកម្ចី</h2>'), main=i>0?h.slice(0,i):h, adj=i>0?h.slice(i):'';
-  const tabs=[['main','ប្រាក់បៀវត្ស'],['cash','💵 ក្រដាសប្រាក់'],['adj','កែតម្រូវ & កម្ចី']];
-  return `<div class="tabs">${tabs.map(([k,l])=>`<button class="${UI.payView===k?'on':''}" onclick="UI.payView='${k}';render()">${l}</button>`).join('')}</div>`+(UI.payView==='cash'?payCash():UI.payView==='adj'?adj:main);
+  const tabs=[['main','ប្រាក់បៀវត្ស'],['cmp','📊 ប្រៀបធៀប'],['cash','💵 ក្រដាសប្រាក់'],['adj','កែតម្រូវ & កម្ចី']];
+  return `<div class="tabs">${tabs.map(([k,l])=>`<button class="${UI.payView===k?'on':''}" onclick="UI.payView='${k}';render()">${l}</button>`).join('')}</div>`+(UI.payView==='cash'?payCash():UI.payView==='cmp'?payCmp():UI.payView==='adj'?adj:main);
 }
 function payAct(a){
   let err;
@@ -1606,7 +1635,7 @@ function payslipAll(){ printWin('Payslips',S.periods[month].items.map(i=>slipHtm
 /* ========== [V0.4] ប្រាក់បំណាច់អតីតភាព · កម្មករម្តងម្កាល · ប្រាក់ឈ្នួលលាឈប់ ========== */
 const isUDC=e=>/UDC|CDI|អចិន្ត្រៃយ៍/i.test(e.contract||'');
 const isCDD=e=>/CDD|FDC|កំណត់/i.test(e.contract||'');
-const dailyWage=e=>(+e.baseSalary||0)/(S.settings.workDays||26);
+const dailyWage=e=>{ const x=effEmp(e); return (x.payType==='daily')?(+x.baseSalary||0):(+x.baseSalary||0)/(S.settings.workDays||26); };
 const dDiff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
 function semOf(ym){ const [y,m]=ym.split('-').map(Number), h=m<=6?1:2; return {y,h,key:y+'-H'+h,start:`${y}-${h===1?'01-01':'07-01'}`,end:`${y}-${h===1?'06-30':'12-31'}`,payMonth:`${y}-${h===1?'06':'12'}`,label:`${h===1?'មករា–មិថុនា':'កក្កដា–ធ្នូ'} ${y}`}; }
 function serviceTxt(from,to){ if(!from) return '—'; const d=dDiff(from,to)+1; if(d<=0) return '—'; const y=Math.floor(d/365.25), m=Math.floor((d-y*365.25)/30.44); return (y?y+' ឆ្នាំ ':'')+m+' ខែ'; }
@@ -1688,7 +1717,7 @@ function settleBuild(o){ const e=empOf(o.empId); if(!e||!o.lastDay) return null;
   if(+o.dedA>0) extra.push({amount:-Math.round(o.dedA),reason:o.dedR||'កាត់ផ្សេងៗ'});
   const ee=Object.assign({},e,{endDate:o.lastDay}), recs=S.attendance.filter(a=>a.empId===e.id&&a.date.startsWith(ym)&&a.date<=o.lastDay);
   const adj=S.adjustments.filter(j=>j.empId===e.id&&j.applyMonth===ym).concat(extra), loans=S.loans.filter(l=>l.empId===e.id).flatMap(l=>l.installments.filter(i=>i.month===ym&&!i.paid));
-  const res=Engine.computePayroll(ee,ym,recs,shiftOf(e.shiftId),S.settings,adj,loans);
+  const res=Engine.computePayroll(effEmp(ee),ym,recs,shiftOf(e.shiftId),S.settings,adj,loans,payOpts(ee,ym,recs));
   return {e,ym,extra,future,res,service:serviceTxt(e.hireDate,o.lastDay)}; }
 function settleOpts(){ return {empId:val('r_e'),lastDay:val('r_d'),reason:val('r_r'),leave:+val('r_lv')||0,notice:+val('r_nt')||0,sev:document.getElementById('r_sv')?.checked,addA:+val('r_aa')||0,addR:val('r_ar'),dedA:+val('r_da')||0,dedR:val('r_dr')}; }
 function vResign(){ const fin=canFin(), o=UI.rsO||{empId:'',lastDay:todayStr(),reason:'resign',leave:0,notice:0,sev:true};
@@ -1699,7 +1728,7 @@ function vResign(){ const fin=canFin(), o=UI.rsO||{empId:'',lastDay:todayStr(),r
    <label>បុគ្គលិក<select id="r_e" onchange="rsUpd()"><option value="">— ជ្រើស —</option>${emps.map(e=>`<option value="${e.id}" ${e.id===o.empId?'selected':''}>${esc(e.code)} ${esc(e.nameKm)}</option>`).join('')}</select></label>
    <label>ថ្ងៃធ្វើការចុងក្រោយ<input type="date" id="r_d" value="${esc(o.lastDay)}" onchange="rsUpd()"></label>
    <label>មូលហេតុ<select id="r_r" onchange="rsUpd()">${RESIGN_R.map(([k,l])=>`<option value="${k}" ${k===o.reason?'selected':''}>${l}</option>`).join('')}</select></label>
-   <label>ច្បាប់សម្រាកមិនទាន់ប្រើ (ថ្ងៃ)<input type="number" step="0.5" id="r_lv" value="${o.leave||0}" onchange="rsUpd()"></label>
+   <label>ច្បាប់សម្រាកមិនទាន់ប្រើ (ថ្ងៃ)${o.empId?(()=>{ const lb=leaveBal(empOf(o.empId),o.lastDay); return ` <a href="#" onclick="document.getElementById('r_lv').value=${Math.max(0,lb.left)};rsUpd();return false">សមតុល្យ ${lb.left}</a>`; })():''}<input type="number" step="0.5" id="r_lv" value="${o.leave||0}" onchange="rsUpd()"></label>
    <label>សំណងជូនដំណឹងមុន (ថ្ងៃ)<input type="number" id="r_nt" value="${o.notice||0}" onchange="rsUpd()"></label>
    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="r_sv" ${o.sev!==false?'checked':''} onchange="rsUpd()"> រួមប្រាក់បំណាច់អតីតភាព</label>
    <label>បន្ថែមផ្សេងៗ (៛)<input type="number" id="r_aa" value="${o.addA||0}" onchange="rsUpd()"></label><label>មូលហេតុបន្ថែម<input id="r_ar" value="${esc(o.addR||'')}" onchange="rsUpd()"></label>
@@ -1754,6 +1783,132 @@ function slipHtml(empId){ const p=S.periods[month]; const i=p.items.find(x=>x.em
   <div style="font-size:11px;color:#64748b;margin-top:8px">តាំងពីដើមឆ្នាំ ${y} (YTD)៖ ចំណូល ${R(ytd.g)} • NSSF ${R(ytd.n)} • ពន្ធ ${R(ytd.t)} • សុទ្ធ ${R(ytd.net)} ៛ — NSSF និយោជក ខែនេះ ${R(i.nssfEr)} ៛</div>
   <div style="display:flex;justify-content:space-between;margin-top:28px;font-size:12px"><span>ហត្ថលេខាបុគ្គលិក ..................</span><span>ហត្ថលេខាគណនេយ្យ ..................</span></div></div>`; }
 
+/* ========== [V0.5] ច្បាប់ · ប្រាក់រង្វាន់ · USD/ថ្ងៃ/ដុំ · របាយការណ៍ NSSF/ពន្ធ · អនុម័ត ២ កម្រិត · ទំព័របុគ្គលិក ========== */
+const PAYTYPES=[['monthly','ប្រចាំខែ'],['daily','ប្រចាំថ្ងៃ'],['piece','តាមដុំ']];
+function effEmp(e){ if(!e) return e; const x=Object.assign({},e); if(x.salaryCurrency==='USD') x.baseSalary=Math.round((+x.baseSalary||0)*S.settings.exchangeRate); return x; }
+function lateCount(recs,e){ const sh=shiftOf(e.shiftId); return recs.filter(a=>a.status==='present'&&Engine.lateMinutes(a,sh,S.settings.lateGrace)>0).length; }
+function payOpts(e,ym,recs){ const o={};
+  o.pieces=S.pieces.filter(p=>p.empId===e.id&&p.month===ym);
+  const dim=Engine.daysInMonth(ym), fullMonth=(!e.hireDate||e.hireDate<=ym+'-01')&&(!e.endDate||e.endDate>=ym+'-'+pad2(dim));
+  const absent=recs.filter(r=>r.status==='absent'||r.status==='leave_unpaid').length, present=recs.filter(r=>r.status==='present').length, late=lateCount(recs,e);
+  o.bonuses=(S.settings.bonuses||[]).filter(b=>b.on!==false&&(!b.dept||b.dept===e.dept)&&(!b.payType||b.payType===(e.payType||'monthly'))).map(b=>{
+    let amt=0, why='';
+    if(b.cond==='always') amt=+b.amount;
+    else if(b.cond==='perday'){ amt=(+b.amount)*present; why=` ${present} ថ្ងៃ`; }
+    else if(b.cond==='full'){ if(fullMonth&&absent<=(+b.maxAbsent||0)&&late<=(+b.maxLate||0)) amt=+b.amount; }
+    return {label:b.name+why, amount:Math.round(amt), taxable:!!b.taxable}; });
+  return o; }
+
+/* ---------- ១. ច្បាប់ឈប់សម្រាក ---------- */
+const LEAVE_T=[['annual','ច្បាប់ប្រចាំឆ្នាំ',true],['sick','ច្បាប់ឈឺ',true],['special','ច្បាប់ពិសេស',true],['maternity','ច្បាប់មាតុភាព',true],['unpaid','ច្បាប់គ្មានប្រាក់',false]];
+const ltName=k=>(LEAVE_T.find(t=>t[0]===k)||[0,k])[1];
+function dateRange(a,b){ const out=[]; let d=Engine.parseDate(a); const e=Engine.parseDate(b); while(d<=e){ out.push(Engine.fmtDate(d)); d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1); } return out; }
+const leaveDays=(a,b)=>dateRange(a,b).filter(d=>Engine.parseDate(d).getDay()!==0&&!S.settings.holidays.includes(d));
+function leaveBal(e,asOf){ asOf=asOf||(month+'-'+pad2(Engine.daysInMonth(month))); const y=asOf.slice(0,4), from=e.hireDate&&e.hireDate>y+'-01-01'?e.hireDate:y+'-01-01';
+  const months=Math.max(0,Math.floor(dDiff(from,asOf)/30.44)); const ent=Math.min(S.settings.leaveAnnual||18,months*((S.settings.leaveAnnual||18)/12));
+  const used=t=>S.leaves.filter(l=>l.empId===e.id&&l.type===t&&l.status==='approved'&&l.from.startsWith(y)).reduce((s,l)=>s+l.days,0);
+  return {ent:Math.round(ent*10)/10,annual:used('annual'),sick:used('sick'),special:used('special'),unpaid:used('unpaid'),left:Math.round((ent-used('annual'))*10)/10,carry:+(e.leaveCarry||0)}; }
+function vLeave(){ const v=UI.lvView||'req', canAp=['admin','hr'].includes(role);
+  const tabs=[['req','សំណើច្បាប់'],['bal','សមតុល្យច្បាប់']];
+  let body='';
+  if(v==='req'){ const list=S.leaves.slice().sort((a,b)=>a.from<b.from?1:-1).filter(l=>!UI.lvSt||l.status===UI.lvSt);
+    body=`<div class="card"><h2>➕ ស្នើច្បាប់</h2><div class="f" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+     <label>បុគ្គលិក<select id="lv_e">${S.employees.filter(e=>e.status==='active').map(e=>`<option value="${e.id}">${esc(e.code)} ${esc(e.nameKm)}</option>`).join('')}</select></label>
+     <label>ប្រភេទ<select id="lv_t">${LEAVE_T.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select></label>
+     <label>ពីថ្ងៃ<input type="date" id="lv_f" value="${todayStr()}"></label><label>ដល់ថ្ងៃ<input type="date" id="lv_to" value="${todayStr()}"></label><label class="wide">មូលហេតុ<input id="lv_n"></label></div>
+     <p><button class="b" onclick="lvAdd()">ដាក់ស្នើ</button> ${canAp?'<button class="b ok" onclick="lvAdd(true)">ដាក់ + អនុម័តភ្លាម</button>':''}</p></div>
+    <div class="card"><h2>បញ្ជីសំណើ <select style="margin-left:auto;width:auto" onchange="UI.lvSt=this.value;render()"><option value="">ទាំងអស់</option>${['pending','approved','rejected'].map(k=>`<option value="${k}" ${UI.lvSt===k?'selected':''}>${{pending:'រង់ចាំ',approved:'អនុម័ត',rejected:'បដិសេធ'}[k]}</option>`).join('')}</select></h2>
+    <div class="scroll"><table><tr><th>បុគ្គលិក</th><th>ប្រភេទ</th><th>ពី</th><th>ដល់</th><th class="n">ថ្ងៃ</th><th>មូលហេតុ</th><th>ស្ថានភាព</th><th></th></tr>
+    ${list.map(l=>{ const e=empOf(l.empId)||{}; return `<tr><td>${esc(e.code||'')} ${esc(e.nameKm||'')}</td><td>${ltName(l.type)}</td><td>${l.from}</td><td>${l.to}</td><td class="n">${l.days}</td><td>${esc(l.note||'')}</td><td><span class="tag ${{pending:'warn',approved:'ok',rejected:'bad'}[l.status]}">${{pending:'រង់ចាំ',approved:'អនុម័ត',rejected:'បដិសេធ'}[l.status]}</span></td>
+     <td style="white-space:nowrap">${canAp&&l.status==='pending'?`<button class="b ok sm" onclick="lvSet('${l.id}','approved')">អនុម័ត</button> <button class="b bad sm" onclick="lvSet('${l.id}','rejected')">បដិសេធ</button>`:''}${canAp&&l.status==='approved'?`<button class="b g sm" onclick="lvSet('${l.id}','cancel')">↩ បោះបង់</button>`:''}</td></tr>`; }).join('')||'<tr><td colspan="8" class="empty">មិនទាន់មាន</td></tr>'}</table></div></div>`; }
+  else { const rows=S.employees.filter(e=>e.status==='active').map(e=>({e,b:leaveBal(e)}));
+    body=`<div class="card"><h2>សមតុល្យច្បាប់ឆ្នាំ ${month.slice(0,4)} (ដល់ចុង ${mkh(month)})<span class="sp" style="flex:1"></span><button class="b g sm" onclick="lvXlsx()">⬇ Excel</button></h2>
+    <div class="note info">ច្បាប់ប្រចាំឆ្នាំ ${S.settings.leaveAnnual||18} ថ្ងៃ/ឆ្នាំ (${((S.settings.leaveAnnual||18)/12).toFixed(1)} ថ្ងៃ/ខែធ្វើការ)។ រាប់តែច្បាប់ដែលបានអនុម័តក្នុងម៉ឺនុយនេះ។ ប្តូរចំនួនក្នុង ការកំណត់ → អត្រា។ សូមផ្ទៀងផ្ទាត់ជាមួយច្បាប់ការងារ។</div>
+    <div class="scroll"><table><tr><th>កូដ</th><th>ឈ្មោះ</th><th>ថ្ងៃចូល</th><th class="n">សិទ្ធិដល់ពេលនេះ</th><th class="n">ប្រើ (ប្រចាំឆ្នាំ)</th><th class="n">នៅសល់</th><th class="n">ឈឺ</th><th class="n">ពិសេស</th><th class="n">គ្មានប្រាក់</th></tr>
+    ${rows.map(x=>`<tr><td>${esc(x.e.code)}</td><td>${esc(x.e.nameKm)}</td><td>${esc(x.e.hireDate||'')}</td><td class="n">${x.b.ent}</td><td class="n">${x.b.annual}</td><td class="n"><b style="color:${x.b.left<0?'var(--bad)':'inherit'}">${x.b.left}</b></td><td class="n">${x.b.sick}</td><td class="n">${x.b.special}</td><td class="n">${x.b.unpaid}</td></tr>`).join('')}</table></div></div>`; }
+  return `<div class="tabs">${tabs.map(([k,l])=>`<button class="${v===k?'on':''}" onclick="UI.lvView='${k}';render()">${l}</button>`).join('')}</div>`+body; }
+function lvAdd(approve){ const f=val('lv_f'), t=val('lv_to'); if(!f||!t||t<f) return alert('ថ្ងៃមិនត្រឹមត្រូវ'); const days=leaveDays(f,t).length; if(!days) return alert('គ្មានថ្ងៃធ្វើការក្នុងចន្លោះនេះ');
+  const l={id:uid('lv'),empId:me&&me.role==='employee'?me.empId:val('lv_e'),type:val('lv_t'),from:f,to:t,days,note:val('lv_n'),status:'pending',by:me?.username,at:new Date().toISOString()};
+  if(l.type==='annual'){ const b=leaveBal(empOf(l.empId),t); if(days>b.left&&!confirm(`ច្បាប់ប្រចាំឆ្នាំនៅសល់ ${b.left} ថ្ងៃ តែស្នើ ${days} ថ្ងៃ។ បន្ត?`)) return; }
+  S.leaves.push(l); log('ស្នើច្បាប់',ltName(l.type)+' '+f+'→'+t); if(approve) lvSet(l.id,'approved',true); save(); render(); }
+function lvSet(id,st,quiet){ const l=S.leaves.find(x=>x.id===id); if(!l) return;
+  if(st==='approved'){ const paid=(LEAVE_T.find(t=>t[0]===l.type)||[])[2]!==false, skipped=[]; l.made=[]; l.prev=[];
+    for(const d of leaveDays(l.from,l.to)){ if(monthLocked(d.slice(0,7))){ skipped.push(d); continue; } const r=S.attendance.find(a=>a.empId===l.empId&&a.date===d);
+      if(r){ if(r.status==='present'&&r.in){ skipped.push(d); continue; } l.prev.push([r.id,r.status,r.leaveType||'']); r.status=paid?'leave_paid':'leave_unpaid'; r.leaveType=l.type; r.review=false; }
+      else { const n={id:uid('a'),empId:l.empId,date:d,status:paid?'leave_paid':'leave_unpaid',in:'',out:'',otApproved:false,leaveType:l.type}; S.attendance.push(n); l.made.push(n.id); } }
+    l.status='approved'; l.apBy=me?.username; if(skipped.length&&!quiet) alert('ថ្ងៃខាងក្រោមមិនបានដាក់ច្បាប់ (មានស្កេនមក ឬខែបានបិទ)៖ '+skipped.join(', ')); }
+  else if(st==='cancel'){ S.attendance=S.attendance.filter(a=>!(l.made||[]).includes(a.id)||monthLocked(a.date.slice(0,7)));
+    (l.prev||[]).forEach(([rid,ps,lt])=>{ const r=S.attendance.find(a=>a.id===rid); if(r&&!monthLocked(r.date.slice(0,7))){ r.status=ps; r.leaveType=lt||undefined; } }); l.status='rejected'; l.cancelled=true; }
+  else l.status=st;
+  log('ច្បាប់ '+st,ltName(l.type)+' '+l.from); if(!quiet){ save(); render(); } }
+function lvXlsx(){ xlsxDownload(`leave-balance-${month.slice(0,4)}.xlsx`,'Leave',[['កូដ','ឈ្មោះ','ថ្ងៃចូល','សិទ្ធិ','ប្រើ','នៅសល់','ឈឺ','ពិសេស','គ្មានប្រាក់'],...S.employees.filter(e=>e.status==='active').map(e=>{ const b=leaveBal(e); return [e.code,e.nameKm,e.hireDate||'',b.ent,b.annual,b.left,b.sick,b.special,b.unpaid]; })],[0]); }
+
+/* ---------- ៣. ការងារតាមដុំ (piece-rate) ---------- */
+function vPiece(){ const list=S.pieces.filter(p=>p.month===month), pe=S.employees.filter(e=>e.status==='active'&&e.payType==='piece'), items=[...new Set(S.pieces.map(p=>p.item))];
+  const sum={}; list.forEach(p=>{ sum[p.empId]=(sum[p.empId]||0)+p.qty*p.rate; });
+  return `<div class="card"><h2>🧵 ការងារតាមដុំ — ${mkh(month)}</h2>
+  ${pe.length?'':'<div class="note">មិនទាន់មានបុគ្គលិក "តាមដុំ"។ កែបុគ្គលិក → ប្រភេទប្រាក់ឈ្នួល = តាមដុំ។ ប្រាក់ខែគោលរបស់គេ = ប្រាក់ឈ្នួលធានាអប្បបរមា។</div>'}
+  <datalist id="pcItems">${items.map(i=>`<option value="${esc(i)}">`).join('')}</datalist>
+  <div class="f" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><label>បុគ្គលិក<select id="pc_e">${pe.map(e=>`<option value="${e.id}">${esc(e.code)} ${esc(e.nameKm)}</option>`).join('')}</select></label>
+   <label>ថ្ងៃ<input type="date" id="pc_d" value="${todayStr().startsWith(month)?todayStr():month+'-01'}"></label><label>ការងារ/ម៉ូដែល<input id="pc_i" list="pcItems" onchange="pcRate()"></label><label>ចំនួន (ដុំ)<input type="number" id="pc_q"></label><label>តម្លៃ/ដុំ (៛)<input type="number" id="pc_r"></label></div>
+  <p><button class="b" ${pe.length?'':'disabled'} onclick="pcAdd()">➕ បន្ថែម</button></p>
+  <div class="scroll"><table><tr><th>ថ្ងៃ</th><th>បុគ្គលិក</th><th>ការងារ</th><th class="n">ចំនួន</th><th class="n">តម្លៃ/ដុំ</th><th class="n">សរុប</th><th></th></tr>
+  ${list.slice().reverse().map(p=>{ const e=empOf(p.empId)||{}; return `<tr><td>${p.date}</td><td>${esc(e.code||'')} ${esc(e.nameKm||'')}</td><td>${esc(p.item)}</td><td class="n">${R(p.qty)}</td><td class="n">${R(p.rate)}</td><td class="n">${R(p.qty*p.rate)}</td><td>${monthLocked(month)?'':`<button class="b g sm" onclick="pcDel('${p.id}')">លុប</button>`}</td></tr>`; }).join('')||'<tr><td colspan="7" class="empty">មិនទាន់មាន</td></tr>'}</table></div>
+  ${Object.keys(sum).length?`<h3>សរុបតាមបុគ្គលិក</h3><table>${Object.entries(sum).map(([id,v])=>{ const e=empOf(id)||{}; return `<tr><td>${esc(e.code||'')} ${esc(e.nameKm||'')}</td><td class="n">${R(v)} ៛</td><td class="n">ធានា ${R(effEmp(e).baseSalary)} ៛</td></tr>`; }).join('')}</table>`:''}</div>`; }
+function pcRate(){ const p=[...S.pieces].reverse().find(x=>x.item===val('pc_i')); if(p) document.getElementById('pc_r').value=p.rate; }
+function pcAdd(){ const q=+val('pc_q'), r=+val('pc_r'), d=val('pc_d'); if(!(q>0)||!(r>0)||!val('pc_i').trim()) return alert('បំពេញការងារ ចំនួន និងតម្លៃ'); if(monthLocked(d.slice(0,7))) return alert('ខែនោះបានបិទ');
+  S.pieces.push({id:uid('pc'),empId:val('pc_e'),date:d,month:d.slice(0,7),item:val('pc_i').trim(),qty:q,rate:Math.round(r),by:me?.username}); save(); render(); }
+function pcDel(id){ S.pieces=S.pieces.filter(p=>p.id!==id); save(); render(); }
+
+/* ---------- ២. ប្រាក់រង្វាន់/ឧបត្ថម្ភតាមលក្ខខណ្ឌ (ការកំណត់) ---------- */
+const BCOND=[['full','មកគ្រប់ (វត្តមានពេញ)'],['perday','គិតតាមថ្ងៃមក'],['always','ថេររៀងរាល់ខែ']];
+function setBonus(){ const L=S.settings.bonuses||[];
+  return `<div class="card"><h2>🎯 ប្រាក់រង្វាន់ & ឧបត្ថម្ភតាមលក្ខខណ្ឌ</h2><div class="note info">គណនាស្វ័យប្រវត្តិរាល់ពេលគណនាប្រាក់ខែ។ ឧ. ប្រាក់រង្វាន់វត្តមាន (មកគ្រប់, យឺត ≤ ២ ដង), ប្រាក់ធ្វើដំណើរ (៛/ថ្ងៃមក), ប្រាក់ស្នាក់នៅ (ថេរ)។ ប្រាក់ឧបត្ថម្ភជាក់លាក់ម្នាក់ៗ នៅតែកំណត់ក្នុងព័ត៌មានបុគ្គលិក។</div>
+  <div class="scroll"><table><tr><th>បើក</th><th>ឈ្មោះ</th><th>លក្ខខណ្ឌ</th><th class="n">ចំនួន (៛)</th><th class="n">អវត្តមាន ≤</th><th class="n">យឺត ≤</th><th>ផ្នែក</th><th>ជាប់ពន្ធ</th><th></th></tr>
+  ${L.map((b,i)=>`<tr><td><input type="checkbox" ${b.on!==false?'checked':''} onchange="bnSet(${i},'on',this.checked)"></td><td><input value="${esc(b.name)}" onchange="bnSet(${i},'name',this.value)"></td><td><select onchange="bnSet(${i},'cond',this.value)">${BCOND.map(c=>`<option value="${c[0]}" ${c[0]===b.cond?'selected':''}>${c[1]}</option>`).join('')}</select></td>
+   <td><input type="number" style="width:110px" value="${b.amount}" onchange="bnSet(${i},'amount',+this.value)"></td><td><input type="number" style="width:60px" value="${b.maxAbsent||0}" onchange="bnSet(${i},'maxAbsent',+this.value)"></td><td><input type="number" style="width:60px" value="${b.maxLate||0}" onchange="bnSet(${i},'maxLate',+this.value)"></td>
+   <td><select onchange="bnSet(${i},'dept',this.value)"><option value="">ទាំងអស់</option>${S.lists.depts.map(d=>`<option ${d===b.dept?'selected':''}>${esc(d)}</option>`).join('')}</select></td><td><input type="checkbox" ${b.taxable?'checked':''} onchange="bnSet(${i},'taxable',this.checked)"></td><td><button class="b g sm" onclick="bnDel(${i})">លុប</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">មិនទាន់មាន</td></tr>'}</table></div>
+  <p><button class="b" onclick="bnAdd()">➕ បន្ថែមច្បាប់ប្រាក់រង្វាន់</button></p></div>`; }
+function bnAdd(){ S.settings.bonuses=S.settings.bonuses||[]; S.settings.bonuses.push({id:uid('bn'),on:true,name:'ប្រាក់រង្វាន់វត្តមាន',cond:'full',amount:40000,maxAbsent:0,maxLate:2,dept:'',taxable:true}); log('បន្ថែមប្រាក់រង្វាន់',''); save(); render(); }
+function bnSet(i,k,v){ S.settings.bonuses[i][k]=v; save(); }
+function bnDel(i){ if(!confirm('លុប?')) return; S.settings.bonuses.splice(i,1); save(); render(); }
+
+/* ---------- ៤. របាយការណ៍ NSSF និងពន្ធ ---------- */
+function nssfForm(items){ const s=S.settings; let n=0;
+  return {cols:['ល.រ','លេខ NSSF','ឈ្មោះ','ឈ្មោះឡាតាំង','ភេទ','ថ្ងៃកំណើត','ថ្ងៃចូល','ប្រាក់ឈ្នួលគណនាភាគទាន','ភាគទានបុគ្គលិក','ភាគទាននិយោជក','សរុប'],num:[7,8,9,10],skip:7,total:true,
+   note:`អត្រា៖ បុគ្គលិក ${(s.nssf.empRate*100).toFixed(1)}% • និយោជក ${(s.nssf.erRate*100).toFixed(1)}% • ពិដាន ${R(s.nssf.ceiling)} ៛។ ពិនិត្យជាមួយទម្រង់ និងអត្រា NSSF ចុងក្រោយ មុនដាក់។ ${items.filter(i=>!(empOf(i.employeeId)||{}).nssfNo).length?'<b>មានបុគ្គលិកខ្វះលេខ NSSF</b>':''}`,
+   rows:items.filter(i=>i.nssfEmp||i.nssfEr).map(i=>{ const e=empOf(i.employeeId)||{}, b=i.lines.filter(l=>l.kind==='base').reduce((s2,l)=>s2+l.amount,0); return [++n,e.nssfNo||'⚠',e.nameKm,e.nameEn||'',e.gender==='M'?'ប្រុស':'ស្រី',e.dob||'',e.hireDate||'',Math.min(b,s.nssf.ceiling),i.nssfEmp,i.nssfEr,i.nssfEmp+i.nssfEr]; })}; }
+function taxForm(items){ let n=0; const dd=S.settings.dependentDeduction;
+  return {cols:['ល.រ','កូដ','ឈ្មោះ','អត្តសញ្ញាណប័ណ្ណ','អ្នកពឹងផ្អែក','ប្រាក់ឈ្នួលសរុប','ចំណូលមិនជាប់ពន្ធ','NSSF','កាត់អ្នកពឹងផ្អែក','មូលដ្ឋានគិតពន្ធ','ពន្ធ'],num:[4,5,6,7,8,9,10],skip:5,total:true,
+   note:'ទម្រង់សម្រាប់ប្រកាសពន្ធលើប្រាក់បៀវត្សប្រចាំខែ។ មិនរួមអត្ថប្រយោជន៍បន្ថែម (fringe benefits) ទេ។ សូមផ្ទៀងផ្ទាត់ជាមួយគណនេយ្យករ។',
+   rows:items.map(i=>{ const e=empOf(i.employeeId)||{}, nt=i.lines.filter(l=>l.type==='earn'&&l.taxable===false).reduce((s,l)=>s+l.amount,0); return [++n,i.code,i.name,e.nationalId||'',e.dependents||0,i.gross,nt,i.nssfEmp,(e.dependents||0)*dd,i.taxable,i.tax]; })}; }
+
+/* ---------- ៥. ប្រៀបធៀបខែមុន + អនុម័ត ២ កម្រិត ---------- */
+const prevYm=ym=>{ const [y,m]=ym.split('-').map(Number); const d=new Date(y,m-2,1); return d.getFullYear()+'-'+pad2(d.getMonth()+1); };
+function cmpRep(){ const a=getItems(prevYm(month)), b=getItems(month), ids=[...new Set([...a,...b].map(i=>i.employeeId))];
+  return {cols:['កូដ','ឈ្មោះ','ផ្នែក','សុទ្ធខែមុន','សុទ្ធខែនេះ','ខុសគ្នា','%','សម្គាល់'],num:[3,4,5],skip:3,total:true,note:`ប្រៀបធៀប ${mkh(prevYm(month))} → ${mkh(month)}`,
+   rows:ids.map(id=>{ const x=a.find(i=>i.employeeId===id), y=b.find(i=>i.employeeId===id), e=empOf(id)||{}, p=x?x.net:0, c=y?y.net:0;
+     return [e.code||'',e.nameKm||'',e.dept||'',p,c,c-p,p?((c-p)/p*100).toFixed(1)+'%':'—',!x?'ថ្មី':!y?'ឈប់/គ្មាន':Math.abs(c-p)>p*0.2?'ប្រែប្រួល > 20%':'']; }).sort((r1,r2)=>Math.abs(r2[5])-Math.abs(r1[5]))}; }
+function payCmp(){ const a=getItems(prevYm(month)), b=getItems(month), t=(L,k)=>L.reduce((s,i)=>s+(i[k]||0),0), r=cmpRep();
+  const row=(lbl,k)=>{ const p=k==='n'?a.length:t(a,k), c=k==='n'?b.length:t(b,k), d=c-p; return `<tr><td>${lbl}</td><td class="n">${R(p)}</td><td class="n">${R(c)}</td><td class="n" style="color:${d>0?'var(--warn)':d<0?'var(--ok)':'inherit'}">${d>0?'+':''}${R(d)}</td><td class="n">${p?(d/p*100).toFixed(1)+'%':'—'}</td></tr>`; };
+  return `<div class="card"><h2>📊 ប្រៀបធៀប ${mkh(prevYm(month))} → ${mkh(month)}</h2><div class="scroll"><table><tr><th></th><th class="n">ខែមុន</th><th class="n">ខែនេះ</th><th class="n">ខុសគ្នា</th><th class="n">%</th></tr>
+  ${row('ចំនួនបុគ្គលិក','n')}${row('ចំណូលសរុប','gross')}${row('OT','otAmount')}${row('NSSF បុគ្គលិក','nssfEmp')}${row('NSSF និយោជក','nssfEr')}${row('ពន្ធ','tax')}${row('ប្រាក់សុទ្ធ','net')}${row('ចំណាយសរុប','laborCost')}</table></div>
+  <h3>បុគ្គលិកដែលប្រែប្រួល</h3><div class="scroll"><table><tr>${r.cols.map(c=>`<th>${c}</th>`).join('')}</tr>${r.rows.filter(x=>x[7]).map(x=>`<tr>${x.map((v,i)=>`<td class="${i>=3&&i<=6?'n':''}">${typeof v==='number'?R(v):esc(v)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="8" class="empty">គ្មានការប្រែប្រួលធំ</td></tr>'}</table></div>
+  ${(()=>{ const p=S.periods[month]; if(!p) return ''; return `<p style="font-size:12px;color:var(--mute)">ពិនិត្យដោយ៖ ${esc(p.checkedBy||'—')} • អនុម័តដោយ៖ ${esc(p.approvedBy||'—')} • Lock ដោយ៖ ${esc(p.lockedBy||'—')}</p>`; })()}</div>`; }
+function payCheck(){ const p=S.periods[month]; if(!p||p.status!=='draft') return; p.checkedBy=me?.username; p.checkedAt=new Date().toISOString(); log('ពិនិត្យប្រាក់ខែ',month); save(); render(); }
+
+/* ---------- ៦. ទំព័របុគ្គលិក (Self-service) ---------- */
+function vMe(){ const e=me&&empOf(me.empId); if(!e) return `<div class="card"><p class="empty">គណនីនេះមិនទាន់ភ្ជាប់ជាមួយបុគ្គលិក — សូមទាក់ទង Admin</p></div>`;
+  const b=leaveBal(e,todayStr()), mine=S.leaves.filter(l=>l.empId===e.id).slice(-10).reverse();
+  const slips=Object.entries(S.periods).filter(([k,p])=>['locked','paid'].includes(p.status)&&p.items.some(i=>i.employeeId===e.id)).sort((x,y)=>x[0]<y[0]?1:-1).slice(0,12);
+  const att=S.attendance.filter(a=>a.empId===e.id&&a.date.startsWith(month)), c=k=>att.filter(a=>a.status===k).length;
+  return `<div class="card"><h2>🙋 ${esc(e.nameKm)} <small style="font-weight:400;color:var(--mute)">${esc(e.code)} • ${esc(e.dept||'')}</small></h2>
+  <div class="kpis"><div class="kpi"><span>ច្បាប់ប្រចាំឆ្នាំនៅសល់</span><b>${b.left} ថ្ងៃ</b></div><div class="kpi"><span>វត្តមាន ${mkh(month)}</span><b>${c('present')}</b></div><div class="kpi"><span>អវត្តមាន</span><b>${c('absent')}</b></div><div class="kpi"><span>ច្បាប់</span><b>${c('leave_paid')+c('leave_unpaid')}</b></div></div></div>
+  <div class="card"><h2>💵 ប័ណ្ណបើកប្រាក់ខែ</h2>${slips.map(([k,p])=>{ const i=p.items.find(x=>x.employeeId===e.id); return `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0"><span><b>${mkh(k)}</b></span><span>${R(i.net)} ៛</span><button class="b g sm" onclick="meSlip('${k}')">មើល / បោះពុម្ព</button></div>`; }).join('')||'<p class="empty">មិនទាន់មាន (បង្ហាញតែខែដែលបាន Lock)</p>'}</div>
+  <div class="card"><h2>🌴 ស្នើច្បាប់</h2><div class="f" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><label>ប្រភេទ<select id="lv_t">${LEAVE_T.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select></label><label>ពីថ្ងៃ<input type="date" id="lv_f" value="${todayStr()}"></label><label>ដល់ថ្ងៃ<input type="date" id="lv_to" value="${todayStr()}"></label><label class="wide">មូលហេតុ<input id="lv_n"></label></div>
+  <p><button class="b" onclick="lvAdd()">ដាក់ស្នើ</button></p>${mine.map(l=>`<div style="font-size:13px;padding:4px 0">${ltName(l.type)} ${l.from}→${l.to} (${l.days} ថ្ងៃ) — <b>${{pending:'រង់ចាំ',approved:'អនុម័ត',rejected:'បដិសេធ'}[l.status]}</b></div>`).join('')}</div>`; }
+function meSlip(k){ const m0=month; month=k; try{ printWin('Payslip',slipHtml(me.empId)); } finally { month=m0; } }
+
 /* ========== គណនេយ្យ ========== */
 function vAcct(){
   const tabs=[['journal','Journal'],['tb','តារាងតុល្យការសាកល្បង'],['liab','បំណុលស្ថាប័ន (NSSF/ពន្ធ)']];
@@ -1777,9 +1932,10 @@ function exportJournal(){ const rows=[['date','ref','memo','account','account_na
 /* ========== របាយការណ៍ ========== */
 const REPORTS={
  headcount:{t:'ចំនួនបុគ្គលិកតាមផ្នែក',sal:false},paydept:{t:'ប្រាក់បៀវត្សសង្ខេបតាមផ្នែក',sal:true},payreg:{t:'បញ្ជីប្រាក់បៀវត្សលម្អិត',sal:true},
- ot:{t:'របាយការណ៍ OT',sal:false},att:{t:'សង្ខេបវត្តមាន',sal:false},stat:{t:'NSSF និងពន្ធ',sal:true},bank:{t:'បញ្ជីផ្ទេរប្រាក់ធនាគារ',sal:true}};
+ ot:{t:'របាយការណ៍ OT',sal:false},att:{t:'សង្ខេបវត្តមាន',sal:false},stat:{t:'NSSF និងពន្ធ',sal:true},bank:{t:'បញ្ជីផ្ទេរប្រាក់ធនាគារ',sal:true},nssfform:{t:'NSSF — បញ្ជីភាគទានប្រចាំខែ',sal:true},taxform:{t:'ពន្ធលើប្រាក់បៀវត្ស — ប្រកាសប្រចាំខែ',sal:true},cmp:{t:'ប្រៀបធៀបប្រាក់ខែ ខែមុន/ខែនេះ',sal:true}};
 function buildReport(k){
   const items=getItems(month); const act=S.employees.filter(e=>e.status==='active');
+  if(k==='nssfform') return nssfForm(items); if(k==='taxform') return taxForm(items); if(k==='cmp') return cmpRep();
   const grp=(arr,f)=>{ const m={}; arr.forEach(x=>{ const g=f(x)||'—'; (m[g]=m[g]||[]).push(x); }); return m; };
   if(k==='headcount'){ const g=grp(act,e=>e.dept); return {cols:['ផ្នែក','សរុប','ប្រុស','ស្រី','CDD','UDC','សាកល្បង'],num:[1,2,3,4,5,6],rows:Object.entries(g).map(([d,a])=>[d,a.length,a.filter(e=>e.gender==='M').length,a.filter(e=>e.gender==='F').length,a.filter(e=>e.contract==='CDD').length,a.filter(e=>e.contract==='UDC').length,a.filter(e=>e.contract==='សាកល្បង').length]),total:true}; }
   if(k==='paydept'){ const g=grp(items,i=>i.dept); return {cols:['ផ្នែក','ចំនួន','ចំណូលសរុប','OT','NSSF និយោជក','ប្រាក់សុទ្ធ','ចំណាយសរុប'],num:[1,2,3,4,5,6],rows:Object.entries(g).map(([d,a])=>[d,a.length,...['gross','otAmount','nssfEr','net','laborCost'].map(f=>a.reduce((s,i)=>s+i[f],0))]),total:true}; }
@@ -1902,7 +2058,9 @@ function vSet(){
   const body={rates:setRates,users:setUsers,lists:setLists,cash:setCash,health:setHealth,cloud:setCloud,data:setData}[UI.setView]();
   return `<div class="tabs">${tabs.map(([k,l])=>`<button class="${UI.setView===k?'on':''}" onclick="UI.setView='${k}';render()">${l}</button>`).join('')}</div>${body}`;
 }
-function setRates(){ const h=setRatesOld(); const i=h.indexOf('<div class="card"><h2>ទិន្នន័យ</h2>'); return i>0?h.slice(0,i):h; }
+function setRates(){ const h=setRatesOld(); const i=h.indexOf('<div class="card"><h2>ទិន្នន័យ</h2>'); const st=S.settings, ck=(k,l)=>`<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" ${st[k]?'checked':''} onchange="S.settings.${k}=this.checked;log('ការកំណត់','${k}='+this.checked);save()"> ${l}</label>`, nm=(k,l,stp)=>`<label>${l}<input type="number" step="${stp||1}" value="${st[k]}" onchange="S.settings.${k}=+this.value;log('ការកំណត់','${k}='+this.value);save()"></label>`;
+  return (i>0?h.slice(0,i):h)+`<div class="card"><h2>📋 គោលការណ៍ HR</h2><div class="f">${nm('leaveAnnual','ច្បាប់ប្រចាំឆ្នាំ (ថ្ងៃ/ឆ្នាំ)')}${nm('sevDaysPerHalf','ប្រាក់អតីតភាព (ថ្ងៃ/ឆមាស)',0.5)}${nm('cddSeverance','ប្រាក់បំណាច់ CDD (0.05 = 5%)',0.01)}</div>
+  <div class="row">${ck('twoStep','អនុម័តប្រាក់ខែ ២ កម្រិត (ពិនិត្យ → Admin អនុម័ត)')} ${ck('allowEmpLogin','អនុញ្ញាតបុគ្គលិកចូលមើល payslip/ស្នើច្បាប់')}</div></div>`+setBonus(); }
 
 /* --- អ្នកប្រើ --- */
 function setUsers(){
