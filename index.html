@@ -314,7 +314,8 @@ const Engine = (() => {
     }
     let adjPos = 0;
     for (const j of adjustments){
-      if (j.amount >= 0){ adjPos += j.amount; lines.push({type:'earn', kind:'adj', label:`កែតម្រូវ: ${j.reason}`, amount:j.amount, taxable:true}); }
+      if (j.amount >= 0 && j.nonTax){ nonTaxAllow += j.amount; lines.push({type:'earn', kind:'adj', label:j.reason, amount:j.amount, taxable:false}); }
+      else if (j.amount >= 0){ adjPos += j.amount; lines.push({type:'earn', kind:'adj', label:`កែតម្រូវ: ${j.reason}`, amount:j.amount, taxable:true}); }
       else lines.push({type:'ded', kind:'adjded', label:`កែតម្រូវ: ${j.reason}`, amount:-j.amount});
     }
     const absent = recs.filter(r => r.status==='absent' || r.status==='leave_unpaid').length;
@@ -709,8 +710,9 @@ grant usage, select on all sequences in schema hrp to authenticated;
 <script id="app-code">
 /* HR-Payroll Master V0.1.0 — ផែនទីកូដ: [Engine ខាងលើ] → state/IndexedDB → auth/users → helpers → ទិន្នន័យសាកល្បង → បុគ្គលិក → វេន → វត្តមាន → OT → ប្រាក់បៀវត្ស → គណនេយ្យ → របាយការណ៍ → ការកំណត់ → កំណត់ហេតុ → Flowchart → Dev/Tests */
 /* ===== [V0.1.0] សម្គាល់កំណែ — ពេលកែសម្រួលក្រោយ សូមបង្កើនលេខនេះ ហើយបន្ថែមក្នុង CHANGELOG ===== */
-const APP_VERSION='V0.3.2';
+const APP_VERSION='V0.4.0';
 const CHANGELOG=[
+ ['V0.4.0','2026-12-09','ថ្មី: ប្រាក់បំណាច់អតីតភាព (ឆមាស, បញ្ចូលប្រាក់ខែមិនជាប់ពន្ធ), បញ្ជីកម្មករម្តងម្កាល (Namelist + ហត្ថលេខា), ប្រាក់ឈ្នួលលាឈប់ (Final settlement), Payslip ថ្មី (YTD, វត្តមាន, ២ជួរ)។ ទិន្នន័យចាស់មិនប្តូរ — បន្ថែមតែវាលថ្មី'],
  ['V0.3.2','2026-12-08','កែកំហុស: ពេល Cloud ត្រូវបានកំណត់ឡើងវិញ ម៉ាស៊ីនចាស់លែងយកទិន្នន័យទទេជំនួសទិន្នន័យរបស់ខ្លួន — បញ្ចូលគ្នាវិញ'],
  ['V0.3.1','2026-12-08','Snapshot ប្រចាំថ្ងៃក្នុង Cloud + ស្ដារ; ប៊ូតុង 💾 បម្រុងទុកភ្លាម; ការរំលឹកនៅ Dashboard ពេលមិនបម្រុងទុក > ៧ ថ្ងៃ; admin លំនាំដើមក្នុង SQL'],
  ['V0.3.0','2026-12-08','ចូលដោយ username+ពាក្យសម្ងាត់ប៉ុណ្ណោះ (ដូចកម្មវិធី HRDD); ច្រើនកុំព្យូទ័រកែក្នុងពេលតែមួយ (merge ស្វ័យប្រវត្តិតាម record, សមកាលកម្ម ~៨ វិនាទី); រចនា UI ថ្មី'],
@@ -819,7 +821,8 @@ const EN={
 ,'វត្តមាន: ជ្រើស PDF បាន (សម្អាតចំណងជើង/លេខទំព័រ/ក្បាលជួរស្ទួន); គាំទ្រទម្រង់ ចូល/ចេញ ក្នុងជួរតែមួយ (PDF/Excel/CSV); បន្ថយទំហំអក្សរ':'Attendance: PDF can be selected (cleans titles/page numbers/repeated headers); supports in/out on one row (PDF/Excel/CSV); smaller text','ស្គាល់ទម្រង់ ចូល/ចេញ ក្នុងជួរតែមួយ — បានបំលែងជា scan':'Recognized in/out on one row — converted to scans:','ម៉ោងចេញ ≤ ម៉ោងចូល ត្រូវចាត់ជាថ្ងៃបន្ទាប់។':'Out time ≤ in time is treated as the next day.',
 'ចូល Cloud — HR · Payroll':'Cloud sign-in — HR · Payroll','បង្កើតគណនីថ្មី':'Create new account','បង្កើតគណនី':'Create account','ចូល Cloud':'Sign in to Cloud','ចាកចេញ Cloud':'Sign out of Cloud','ស្ថានភាព៖':'Status:','បានចូល':'Signed in','មិនទាន់ចូល':'Not signed in','មិនទាន់បើក':'Not enabled','ធ្វើសមកាលកម្មរួច':'Synced','កំពុងផ្ញើ…':'Sending…','ប៉ះទង្គិច':'Conflict','ធ្វើសមកាលកម្មឥឡូវ':'Sync now','សមកាលកម្ម':'Synchronization','ចូល Cloud (ប្រើទិន្នន័យដែលមានស្រាប់)':'Sign in to Cloud (use existing data)','រក្សាទុក URL/Key':'Save URL/Key','ប្រើតែក្នុងម៉ាស៊ីននេះ (offline)':'Use this device only (offline)',
 'ចូលប្រព័ន្ធ':'Sign in','ជាលើកដំបូង? ចាប់ផ្តើមប្រព័ន្ធថ្មី':'First time? Start a new system','ប្រើតែក្នុងម៉ាស៊ីននេះ (offline)':'Use this device only (offline)','ត្រឡប់ទៅចូលតាម Cloud':'Back to Cloud sign-in','កំពុងចូល…':'Signing in…','សូមបញ្ចូល username និងពាក្យសម្ងាត់':'Please enter username and password',
-'💾 បម្រុងទុក':'💾 Backup','បម្រុងទុក JSON ភ្លាមៗ (ទាញយកឯកសារ)':'Backup JSON now (downloads a file)','Snapshot ក្នុង Cloud':'Cloud snapshots','ថត snapshot ឥឡូវ':'Take snapshot now','កាលបរិច្ឆេទ':'Date','ប្រភេទ':'Type','ដោយ':'By','ទំហំ':'Size','↩ ស្ដារ':'↩ Restore','ស្វ័យប្រវត្តិ':'Automatic','ដោយដៃ':'Manual','មុនស្ដារ':'Before restore','មិនទាន់ធ្លាប់បម្រុងទុក JSON — ចុច 💾 ខាងលើ':'No JSON backup yet — click 💾 above'
+'💾 បម្រុងទុក':'💾 Backup','បម្រុងទុក JSON ភ្លាមៗ (ទាញយកឯកសារ)':'Backup JSON now (downloads a file)','Snapshot ក្នុង Cloud':'Cloud snapshots','ថត snapshot ឥឡូវ':'Take snapshot now','កាលបរិច្ឆេទ':'Date','ប្រភេទ':'Type','ដោយ':'By','ទំហំ':'Size','↩ ស្ដារ':'↩ Restore','ស្វ័យប្រវត្តិ':'Automatic','ដោយដៃ':'Manual','មុនស្ដារ':'Before restore','មិនទាន់ធ្លាប់បម្រុងទុក JSON — ចុច 💾 ខាងលើ':'No JSON backup yet — click 💾 above',
+'ប្រាក់បំណាច់អតីតភាព':'Seniority indemnity','កម្មករម្តងម្កាល':'Casual workers','ប្រាក់ឈ្នួលលាឈប់':'Resignation pay','បញ្ជីបើកប្រាក់ឈ្នួលកម្មករម្តងម្កាល':'Wage of casual workers namelist','ប័ណ្ណទូទាត់ប្រាក់ឈ្នួលលាឈប់':'Final settlement','ប្រវត្តិការលាឈប់':'Resignation history','ថ្ងៃធ្វើការចុងក្រោយ':'Last working day','មូលហេតុ':'Reason','លាឈប់ដោយខ្លួនឯង':'Resigned','ផុតកិច្ចសន្យា (CDD)':'End of contract (CDD)','និយោជកបញ្ឈប់':'Dismissed by employer','អតីតភាព':'Service length','ឆមាស':'Semester','ប្រាក់ទទួល':'Net received','ហត្ថលេខា/ស្នាមមេដៃ':'Signature/thumbprint','ចំនួនថ្ងៃ':'Days','ប្រាក់ឈ្នួល/ថ្ងៃ (៛)':'Daily wage (KHR)','បោះបង់':'Undo'
 };
 
 let lang=localStorage.getItem('hrp_lang')||'km';
@@ -1021,10 +1024,10 @@ const uid=p=>p+Math.random().toString(36).slice(2,9);
 const shiftOf=id=>S.shifts.find(s=>s.id===id)||S.shifts[0];
 const empOf=id=>S.employees.find(e=>e.id===id);
 const monthLocked=ym=>{ const p=S.periods[ym]; return !!p && p.status!=='draft'; };
-const PERM={admin:['dash','emp','shift','att','ot','pay','acct','rep','flow','set','audit','dev'],hr:['dash','emp','shift','att','rep','flow'],supervisor:['dash','att','ot','flow'],accountant:['dash','att','pay','acct','rep','flow','audit']};
+const PERM={admin:['dash','emp','shift','att','ot','pay','sev','casual','resign','acct','rep','flow','set','audit','dev'],hr:['dash','emp','shift','att','casual','rep','flow'],supervisor:['dash','att','ot','flow'],accountant:['dash','att','pay','sev','casual','resign','acct','rep','flow','audit']};
 const NAV=[['ទូទៅ',[['dash','📊','ទិដ្ឋភាពទូទៅ'],['flow','🧭','ដំណើរការ (Flowchart)']]],
  ['ធនធានមនុស្ស',[['emp','👥','បុគ្គលិក'],['shift','🕒','វេនការងារ'],['att','✅','វត្តមាន'],['ot','⏱️','បន្ថែមម៉ោង (OT)']]],
- ['ហិរញ្ញវត្ថុ',[['pay','💵','ប្រាក់បៀវត្ស'],['acct','📒','គណនេយ្យ'],['rep','📑','របាយការណ៍']]],
+ ['ហិរញ្ញវត្ថុ',[['pay','💵','ប្រាក់បៀវត្ស'],['sev','🎁','ប្រាក់បំណាច់អតីតភាព'],['casual','👷','កម្មករម្តងម្កាល'],['resign','🚪','ប្រាក់ឈ្នួលលាឈប់'],['acct','📒','គណនេយ្យ'],['rep','📑','របាយការណ៍']]],
  ['ប្រព័ន្ធ',[['set','⚙️','ការកំណត់'],['audit','🛡️','កំណត់ហេតុ'],['dev','🧩','ប្រព័ន្ធ/SQL']]]];
 const can=t=>PERM[role].includes(t);
 const canEditAtt=()=>['admin','hr','supervisor'].includes(role);
@@ -1118,9 +1121,9 @@ function render(){
   document.getElementById('side').innerHTML=`<div class="brand"><i>🏭</i><div>HR · Payroll <span style="font-size:11px;background:#2563eb;border-radius:6px;padding:1px 6px">${APP_VERSION}</span><small>${esc(S.settings.company)}</small></div></div>`+
    NAV.map(([g,items])=>{ const vis=items.filter(i=>can(i[0])); return vis.length?`<div class="grp">${g}</div>`+vis.map(([k,ic,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')"><span>${ic}</span>${l}${k==='ot'&&pend?`<span class="badge">${pend}</span>`:''}</button>`).join(''):''; }).join('')+
    `<div class="sidefoot">${S.demo?'⚠️ ទិន្នន័យសាកល្បង<br>':''}ទិន្នន័យរក្សាក្នុង browser នេះ</div>`;
-  const label={dash:'ទិដ្ឋភាពទូទៅ',emp:'បុគ្គលិក',shift:'វេនការងារ',att:'វត្តមាន',ot:'បន្ថែមម៉ោង (OT)',pay:'ប្រាក់បៀវត្ស',acct:'គណនេយ្យ',rep:'របាយការណ៍',flow:'ដំណើរការ (Flowchart)',set:'ការកំណត់',audit:'កំណត់ហេតុ',dev:'ប្រព័ន្ធ / SQL'}[tab];
+  const label={dash:'ទិដ្ឋភាពទូទៅ',emp:'បុគ្គលិក',shift:'វេនការងារ',att:'វត្តមាន',ot:'បន្ថែមម៉ោង (OT)',pay:'ប្រាក់បៀវត្ស',sev:'ប្រាក់បំណាច់អតីតភាព',casual:'កម្មករម្តងម្កាល',resign:'ប្រាក់ឈ្នួលលាឈប់',acct:'គណនេយ្យ',rep:'របាយការណ៍',flow:'ដំណើរការ (Flowchart)',set:'ការកំណត់',audit:'កំណត់ហេតុ',dev:'ប្រព័ន្ធ / SQL'}[tab];
   document.getElementById('title').textContent=label+' — '+mkh(month);
-  document.getElementById('app').innerHTML=({dash:vDash,emp:vEmp,shift:vShift,att:vAtt,ot:vOT,pay:vPay,acct:vAcct,rep:vRep,flow:vFlow,set:vSet,audit:vAudit,dev:vDev})[tab]();
+  document.getElementById('app').innerHTML=({dash:vDash,emp:vEmp,shift:vShift,att:vAtt,ot:vOT,pay:vPay,sev:vSev,casual:vCasual,resign:vResign,acct:vAcct,rep:vRep,flow:vFlow,set:vSet,audit:vAudit,dev:vDev})[tab]();
   document.getElementById('side').classList.remove('open');
 }
 const go=t=>{ tab=t; render(); window.scrollTo(0,0); };
@@ -1130,6 +1133,7 @@ function ensureShape(d){
   d.users=d.users||[]; d.lists=Object.assign(defaultLists(),d.lists||{}); d.meta=d.meta||{created:new Date().toISOString(),lastBackup:null}; d.errlog=d.errlog||[];
   const base=baseSettings(); for(const k of Object.keys(base)) if(d.settings[k]===undefined) d.settings[k]=base[k];
   for(const k of Object.keys(base.security)) if(d.settings.security[k]===undefined) d.settings.security[k]=base.security[k];
+  d.casual=d.casual||[]; d.settlements=d.settlements||[]; d.adjustments=d.adjustments||[]; d.loans=d.loans||[];
   d.audit=d.audit||[]; d.journal=d.journal||[]; d.liabs=d.liabs||[]; d.history=d.history||[]; return d;
 }
 const newSalt=()=>Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -1596,13 +1600,159 @@ function addLoan(){ const amt=+val('l_a'), n=+val('l_n'); if(!(amt>0)||!(n>0)) r
   S.loans.push({id:uid('l'),empId:val('l_e'),principal:amt,installments:inst}); log('កម្ចី',amt+'/'+n+'ខែ'); save(); render(); }
 function exportBank(){ const p=S.periods[month]; const rows=[['code','name','method','bank','account','net_KHR']];
   p.items.forEach(i=>{ const e=empOf(i.employeeId); rows.push([e.code,e.nameEn||e.nameKm,e.payMethod,e.bank,e.account,i.net]); }); download(`bank-${month}.csv`,csvText(rows),'text/csv'); }
-function slipHtml(empId){ const p=S.periods[month]; const i=p.items.find(x=>x.employeeId===empId); const e=empOf(empId);
-  return `<div style="page-break-after:always;border:1px solid #ccc;padding:20px;margin-bottom:20px"><h3 style="margin:0">${esc(S.settings.company)}</h3><h2 style="margin:4px 0 10px">ប័ណ្ណបើកប្រាក់ខែ — ${mkh(month)}</h2><p>${esc(e.code)} • ${esc(e.nameKm)} • ${esc(e.dept)}/${esc(e.position)}${e.account?` • ${esc(e.bank)} ${esc(e.account)}`:' • សាច់ប្រាក់'}</p>
-  <table style="width:100%;border-collapse:collapse"><tr><th style="text-align:left">ចំណុច</th><th>ចំណូល (៛)</th><th>កាត់ (៛)</th></tr>${i.lines.map(l=>`<tr><td style="border-bottom:1px solid #ddd;padding:5px">${esc(l.label)}</td><td style="text-align:right;border-bottom:1px solid #ddd">${l.type==='earn'?R(l.amount):''}</td><td style="text-align:right;border-bottom:1px solid #ddd">${l.type==='ded'?R(l.amount):''}</td></tr>`).join('')}
-  <tr><td style="padding:5px">បង្គត់</td><td></td><td style="text-align:right">${R(-i.rounding)}</td></tr><tr><th style="text-align:left;padding:6px">ប្រាក់សុទ្ធ</th><th colspan="2" style="text-align:right">${R(i.net)} ៛ (≈ $${(i.net/S.settings.exchangeRate).toFixed(2)})</th></tr></table>
-  <p style="font-size:12px;color:#666;margin-top:20px">ស្ថានភាព: ${p.status} • ហត្ថលេខាបុគ្គលិក: ____________</p></div>`; }
 function payslip(id){ printWin('Payslip',slipHtml(id)); }
 function payslipAll(){ printWin('Payslips',S.periods[month].items.map(i=>slipHtml(i.employeeId)).join('')); }
+
+/* ========== [V0.4] ប្រាក់បំណាច់អតីតភាព · កម្មករម្តងម្កាល · ប្រាក់ឈ្នួលលាឈប់ ========== */
+const isUDC=e=>/UDC|CDI|អចិន្ត្រៃយ៍/i.test(e.contract||'');
+const isCDD=e=>/CDD|FDC|កំណត់/i.test(e.contract||'');
+const dailyWage=e=>(+e.baseSalary||0)/(S.settings.workDays||26);
+const dDiff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+function semOf(ym){ const [y,m]=ym.split('-').map(Number), h=m<=6?1:2; return {y,h,key:y+'-H'+h,start:`${y}-${h===1?'01-01':'07-01'}`,end:`${y}-${h===1?'06-30':'12-31'}`,payMonth:`${y}-${h===1?'06':'12'}`,label:`${h===1?'មករា–មិថុនា':'កក្កដា–ធ្នូ'} ${y}`}; }
+function serviceTxt(from,to){ if(!from) return '—'; const d=dDiff(from,to)+1; if(d<=0) return '—'; const y=Math.floor(d/365.25), m=Math.floor((d-y*365.25)/30.44); return (y?y+' ឆ្នាំ ':'')+m+' ខែ'; }
+/* ប្រាក់បំណាច់អតីតភាព: ១៥ ថ្ងៃ/ឆ្នាំ → ៧.៥ ថ្ងៃ ក្នុង ១ ឆមាស (បើកខែ ៦ និង ១២), តាមសមាមាត្រថ្ងៃធ្វើការក្នុងឆមាស, ≥ ១ ខែ */
+function sevCalc(e,sem,untilDate){
+  const s=e.hireDate&&e.hireDate>sem.start?e.hireDate:sem.start; let end=sem.end; if(e.endDate&&e.endDate<end) end=e.endDate; if(untilDate&&untilDate<end) end=untilDate;
+  const days=Math.max(0,dDiff(s,end)+1), semDays=dDiff(sem.start,sem.end)+1;
+  const r={days,ratio:days/semDays,daily:dailyWage(e),amount:0,ok:true,why:''};
+  if(!isUDC(e)){ r.ok=false; r.why='មិនមែន UDC'; return r; }
+  if(days<30){ r.ok=false; r.why='ធ្វើការក្នុងឆមាស < ១ ខែ'; return r; }
+  r.amount=Math.round(r.daily*(S.settings.sevDaysPerHalf||7.5)*Math.min(1,r.ratio)); return r; }
+const sevPaid=(e,key)=>S.adjustments.find(j=>j.empId===e.id&&j.sev===key);
+function vSev(){
+  const sem=semOf(month), fin=canFin(), lock=monthLocked(sem.payMonth);
+  const list=S.employees.filter(e=>e.status==='active'||(e.endDate&&e.endDate>=sem.start)).map(e=>({e,c:sevCalc(e,sem),p:sevPaid(e,sem.key)}));
+  const due=list.filter(x=>x.c.ok&&!x.p), tot=due.reduce((s,x)=>s+x.c.amount,0), paidTot=list.filter(x=>x.p).reduce((s,x)=>s+x.p.amount,0);
+  const rows=list.map((x,i)=>`<tr ondblclick="empForm('${x.e.id}')"><td>${i+1}</td><td>${esc(x.e.code)}</td><td><b>${esc(x.e.nameKm)}</b></td><td>${esc(x.e.contract)}</td><td>${esc(x.e.hireDate||'')}</td><td>${serviceTxt(x.e.hireDate,sem.end)}</td><td class="n">${R(x.c.daily)}</td><td class="n">${x.c.days}</td><td class="n"><b>${x.c.ok?R(x.c.amount):'—'}</b></td><td>${x.p?`<span class="tag ok">បានបញ្ចូល ${esc(x.p.applyMonth)}</span>`:x.c.ok?'<span class="tag warn">មិនទាន់</span>':`<span class="tag">${esc(x.c.why)}</span>`}</td></tr>`).join('');
+  return `<div class="card"><h2>🎁 ប្រាក់បំណាច់អតីតភាព — ឆមាស ${sem.label}<span class="sp" style="flex:1"></span><button class="b g sm" onclick="sevXlsx()">⬇ Excel</button> <button class="b g sm" onclick="sevPrint()">🖨 បោះពុម្ព</button></h2>
+  <div class="kpis"><div class="kpi"><span>ត្រូវបើក (មិនទាន់បញ្ចូល)</span><b>${R(tot)} ៛</b></div><div class="kpi"><span>បុគ្គលិកមានសិទ្ធិ</span><b>${list.filter(x=>x.c.ok).length}</b></div><div class="kpi"><span>បានបញ្ចូលរួច</span><b>${R(paidTot)} ៛</b></div><div class="kpi"><span>ខែបើក</span><b>${mkh(sem.payMonth)}</b></div></div>
+  <div class="note info">រូបមន្ត៖ ប្រាក់ឈ្នួលប្រចាំថ្ងៃ (ប្រាក់ខែគោល ÷ ${S.settings.workDays}) × ${S.settings.sevDaysPerHalf||7.5} ថ្ងៃ × (ថ្ងៃធ្វើការក្នុងឆមាស ÷ ថ្ងៃឆមាស)។ តែកិច្ចសន្យា UDC និងធ្វើការ ≥ ១ ខែ។ បញ្ចូលទៅប្រាក់ខែជាចំណូលមិនជាប់ពន្ធ។ <b>សូមផ្ទៀងផ្ទាត់ជាមួយច្បាប់ការងារ/ប្រកាស និងគណនេយ្យករ</b> (ឧ. ប្រាក់អតីតភាពមុនឆ្នាំ ២០១៩ ត្រូវបញ្ចូលដោយដៃតាម កែតម្រូវ)។ ប្តូរឆមាសដោយប្តូរខែខាងលើ។</div>
+  <div class="row"><button class="b" ${!fin||lock||!due.length?'disabled':''} onclick="sevPost()">➕ បញ្ចូល ${due.length} នាក់ ទៅប្រាក់ខែ ${mkh(sem.payMonth)}</button>${lock?'<span class="tag bad">ខែបើកបានអនុម័ត/បិទហើយ</span>':''}</div>
+  <div class="scroll"><table><tr><th>ល.រ</th><th>កូដ</th><th>ឈ្មោះ</th><th>កិច្ចសន្យា</th><th>ថ្ងៃចូល</th><th>អតីតភាព</th><th class="n">ប្រាក់/ថ្ងៃ</th><th class="n">ថ្ងៃក្នុងឆមាស</th><th class="n">ប្រាក់បំណាច់</th><th>ស្ថានភាព</th></tr>${rows||'<tr><td colspan="10" class="empty">គ្មាន</td></tr>'}</table></div></div>`; }
+function rerunIfDraft(ym){ if(S.periods[ym]&&S.periods[ym].status==='draft'){ runPayroll(ym); return true; } return false; }
+function sevPost(){ const sem=semOf(month); if(monthLocked(sem.payMonth)) return alert('ខែនោះបានអនុម័ត/បិទ');
+  const due=S.employees.filter(e=>e.status==='active'||(e.endDate&&e.endDate>=sem.start)).map(e=>({e,c:sevCalc(e,sem)})).filter(x=>x.c.ok&&!sevPaid(x.e,sem.key));
+  if(!confirm(`បញ្ចូលប្រាក់បំណាច់ ${due.length} នាក់ សរុប ${R(due.reduce((s,x)=>s+x.c.amount,0))} ៛ ទៅប្រាក់ខែ ${mkh(sem.payMonth)}?`)) return;
+  due.forEach(x=>S.adjustments.push({id:uid('j'),empId:x.e.id,applyMonth:sem.payMonth,amount:x.c.amount,reason:`ប្រាក់បំណាច់អតីតភាព ${sem.label}`,nonTax:true,sev:sem.key,by:role}));
+  const rr=rerunIfDraft(sem.payMonth); log('ប្រាក់បំណាច់អតីតភាព',sem.key+' '+due.length+' នាក់'); save(); alert('រួចរាល់'+(rr?' — Draft ប្រាក់ខែត្រូវបានគណនាឡើងវិញ':'')); render(); }
+function sevRows(){ const sem=semOf(month); return [['ល.រ','កូដ','ឈ្មោះ','កិច្ចសន្យា','ថ្ងៃចូល','អតីតភាព','ប្រាក់/ថ្ងៃ','ថ្ងៃក្នុងឆមាស','ប្រាក់បំណាច់ (៛)','ហត្ថលេខា'],...S.employees.filter(e=>e.status==='active'||(e.endDate&&e.endDate>=sem.start)).map(e=>({e,c:sevCalc(e,sem)})).filter(x=>x.c.ok).map((x,i)=>[i+1,x.e.code,x.e.nameKm,x.e.contract,x.e.hireDate||'',serviceTxt(x.e.hireDate,sem.end),Math.round(x.c.daily),x.c.days,x.c.amount,''])]; }
+function sevXlsx(){ const r=sevRows(), t=r.slice(1).reduce((s,x)=>s+x[8],0); xlsxDownload(`seniority-${semOf(month).key}.xlsx`,'Seniority',[...r,['','','សរុប','','','','','',t,'']],[0,r.length]); }
+function sevPrint(){ const r=sevRows(), t=r.slice(1).reduce((s,x)=>s+x[8],0); printWin('Seniority',`<h3>${esc(S.settings.company)}</h3><h2>បញ្ជីបើកប្រាក់បំណាច់អតីតភាព — ${semOf(month).label}</h2><table><tr>${r[0].map(c=>`<th>${c}</th>`).join('')}</tr>${r.slice(1).map(x=>`<tr>${x.map((v,i)=>`<td class="${i===6||i===8?'n':''}" style="${i===9?'width:90px':''}">${typeof v==='number'&&i>5?R(v):esc(v)}</td>`).join('')}</tr>`).join('')}<tfoot><tr><td colspan="8">សរុប</td><td class="n">${R(t)}</td><td></td></tr></tfoot></table>${signBlock()}`,true); }
+const signBlock=()=>`<table style="margin-top:40px;border:0"><tr>${['រៀបចំដោយ','ពិនិត្យដោយ','អនុម័តដោយ'].map(t=>`<td style="border:0;text-align:center;width:33%">${t}<br><br><br><br>.............................</td>`).join('')}</tr></table>`;
+
+/* ---------- កម្មករម្តងម្កាល (WAGE OF CASUAL WORKERS NAMELIST) ---------- */
+const casAmt=c=>{ const w=Math.round((+c.days||0)*(+c.rate||0)), ot=Math.round((+c.otH||0)*(+c.otRate||0)); return {w,ot,net:w+ot-(+c.ded||0)}; };
+function vCasual(){
+  const list=S.casual.filter(c=>c.month===month), fin=canFin(), T=list.reduce((s,c)=>{ const a=casAmt(c); s.d+=+c.days||0; s.w+=a.w; s.o+=a.ot; s.x+=+c.ded||0; s.n+=a.net; return s; },{d:0,w:0,o:0,x:0,n:0});
+  const names=[...new Set(S.casual.map(c=>c.name))].slice(-300);
+  return `<div class="card"><h2>👷 បញ្ជីបើកប្រាក់ឈ្នួលកម្មករម្តងម្កាល — ${mkh(month)}<span class="sp" style="flex:1"></span><button class="b g sm" onclick="casXlsx()">⬇ Excel</button> <button class="b sm" onclick="casPrint()">🖨 Namelist</button></h2>
+  <datalist id="casNames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <div class="f" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+   <label>ឈ្មោះ<input id="c_n" list="casNames" onchange="casFill()"></label><label>ភេទ<select id="c_g"><option value="F">ស្រី</option><option value="M">ប្រុស</option></select></label><label>លេខអត្តសញ្ញាណប័ណ្ណ<input id="c_id"></label><label>ទូរស័ព្ទ<input id="c_ph"></label>
+   <label>ការងារ/ផ្នែក<input id="c_t" list="dl_depts"></label><label>ពីថ្ងៃ<input type="date" id="c_f" value="${month}-01"></label><label>ចំនួនថ្ងៃ<input type="number" id="c_d" step="0.5" value="1"></label><label>ប្រាក់ឈ្នួល/ថ្ងៃ (៛)<input type="number" id="c_r" value="${S.settings.casualRate||''}"></label>
+   <label>OT ម៉ោង<input type="number" id="c_oh" value="0"></label><label>OT ៛/ម៉ោង<input type="number" id="c_or" value="0"></label><label>កាត់ (៛)<input type="number" id="c_x" value="0"></label><label>សម្គាល់<input id="c_no"></label></div>
+  <datalist id="dl_depts">${S.lists.depts.map(d=>`<option value="${esc(d)}">`).join('')}</datalist>
+  <p><button class="b" onclick="casAdd()">➕ បន្ថែម</button> <button class="b ok" ${!fin||!list.some(c=>!c.paid)?'disabled':''} onclick="casPay()">💵 បើកប្រាក់ទាំងអស់ + Journal</button></p>
+  <div class="scroll"><table><tr><th>ល.រ</th><th>ឈ្មោះ</th><th>ភេទ</th><th>អត្តសញ្ញាណប័ណ្ណ</th><th>ការងារ</th><th>ពីថ្ងៃ</th><th class="n">ថ្ងៃ</th><th class="n">៛/ថ្ងៃ</th><th class="n">ប្រាក់ឈ្នួល</th><th class="n">OT</th><th class="n">កាត់</th><th class="n">ទទួល</th><th></th></tr>
+  ${list.map((c,i)=>{ const a=casAmt(c); return `<tr><td>${i+1}</td><td><b>${esc(c.name)}</b></td><td>${c.gender==='M'?'ប្រុស':'ស្រី'}</td><td>${esc(c.idNo||'')}</td><td>${esc(c.task||'')}</td><td>${esc(c.date||'')}</td><td class="n">${c.days}</td><td class="n">${R(c.rate)}</td><td class="n">${R(a.w)}</td><td class="n">${R(a.ot)}</td><td class="n">${R(+c.ded||0)}</td><td class="n"><b>${R(a.net)}</b></td><td style="white-space:nowrap">${c.paid?'<span class="tag ok">បានបើក</span>':`<button class="b g sm" onclick="casDel('${c.id}')">លុប</button>`}</td></tr>`; }).join('')||'<tr><td colspan="13" class="empty">មិនទាន់មាន</td></tr>'}
+  ${list.length?`<tfoot><tr><td colspan="6">សរុប ${list.length} នាក់</td><td class="n">${T.d}</td><td></td><td class="n">${R(T.w)}</td><td class="n">${R(T.o)}</td><td class="n">${R(T.x)}</td><td class="n">${R(T.n)} ៛</td><td></td></tr></tfoot>`:''}</table></div>
+  <p style="font-size:12px;color:var(--mute)">កម្មករម្តងម្កាលមិនចូលបញ្ជីបុគ្គលិក និងប្រាក់ខែប្រចាំខែទេ។ វាយឈ្មោះដែលធ្លាប់មាន ដើម្បីបំពេញព័ត៌មានស្វ័យប្រវត្តិ។ ការបើកប្រាក់បង្កើត Journal (Dr 6100 / Cr 1010)។</p></div>`; }
+function casFill(){ const c=[...S.casual].reverse().find(x=>x.name===val('c_n')); if(!c) return; [['c_g','gender'],['c_id','idNo'],['c_ph','phone'],['c_t','task'],['c_r','rate'],['c_or','otRate']].forEach(([i,k])=>{ const el=document.getElementById(i); if(el&&c[k]!==undefined) el.value=c[k]; }); }
+function casAdd(){ const name=val('c_n').trim(), days=+val('c_d'), rate=+val('c_r'); if(!name) return alert('សូមបញ្ចូលឈ្មោះ'); if(!(days>0)||!(rate>0)) return alert('ចំនួនថ្ងៃ និងប្រាក់ឈ្នួល/ថ្ងៃ ត្រូវតែ > 0');
+  const d=val('c_f')||month+'-01'; if(!d.startsWith(month)&&!confirm('ថ្ងៃមិនស្ថិតក្នុងខែ '+mkh(month)+' — បន្ត?')) return;
+  S.casual.push({id:uid('c'),month,date:d,name,gender:val('c_g'),idNo:val('c_id').trim(),phone:val('c_ph').trim(),task:val('c_t').trim(),days,rate:Math.round(rate),otH:+val('c_oh')||0,otRate:Math.round(+val('c_or')||0),ded:Math.round(+val('c_x')||0),note:val('c_no'),paid:false,by:me?.username});
+  S.settings.casualRate=Math.round(rate); log('បន្ថែមកម្មករម្តងម្កាល',name+' '+days+'ថ្ងៃ'); save(); render(); }
+function casDel(id){ if(!confirm('លុបជួរនេះ?')) return; S.casual=S.casual.filter(c=>c.id!==id); log('លុបកម្មករម្តងម្កាល',id); save(); render(); }
+function casPay(){ const list=S.casual.filter(c=>c.month===month&&!c.paid), t=list.reduce((s,c)=>s+casAmt(c).net,0); if(!confirm(`បើកប្រាក់ ${list.length} នាក់ សរុប ${R(t)} ៛?`)) return;
+  list.forEach(c=>{ c.paid=true; c.paidAt=todayStr(); }); S.journal.push({id:uid('j'),date:todayStr(),month,ref:'CASUAL-'+month+'-'+Date.now().toString(36),memo:`ប្រាក់ឈ្នួលកម្មករម្តងម្កាល ${mkh(month)} (${list.length} នាក់)`,lines:[{acct:'6100',dr:t,cr:0},{acct:'1010',dr:0,cr:t}]});
+  log('បើកប្រាក់កម្មករម្តងម្កាល',month+' '+t); save(); render(); }
+function casRows(){ return [['ល.រ','ឈ្មោះ','ភេទ','អត្តសញ្ញាណប័ណ្ណ','ការងារ','ពីថ្ងៃ','ចំនួនថ្ងៃ','៛/ថ្ងៃ','ប្រាក់ឈ្នួល','OT','កាត់','ប្រាក់ទទួល','ហត្ថលេខា/ស្នាមមេដៃ'],...S.casual.filter(c=>c.month===month).map((c,i)=>{ const a=casAmt(c); return [i+1,c.name,c.gender==='M'?'ប្រុស':'ស្រី',c.idNo||'',c.task||'',c.date||'',+c.days,+c.rate,a.w,a.ot,+c.ded||0,a.net,'']; })]; }
+function casXlsx(){ const r=casRows(), s=k=>r.slice(1).reduce((a,x)=>a+x[k],0); xlsxDownload(`casual-workers-${month}.xlsx`,'Casual',[...r,['','សរុប','','','','',s(6),'',s(8),s(9),s(10),s(11),'']],[0,r.length]); }
+function casPrint(){ const r=casRows(), s=k=>r.slice(1).reduce((a,x)=>a+x[k],0);
+  printWin('Casual workers',`<h3 style="margin:0">${esc(S.settings.company)}</h3><h2 style="margin:4px 0">បញ្ជីបើកប្រាក់ឈ្នួលកម្មករម្តងម្កាល<br><small>WAGE OF CASUAL WORKERS NAMELIST — ${mkh(month)}</small></h2>
+  <table><tr>${r[0].map(c=>`<th>${c}</th>`).join('')}</tr>${r.slice(1).map(x=>`<tr style="height:34px">${x.map((v,i)=>`<td class="${i>=6&&i<=11?'n':''}" style="${i===12?'width:110px':''}">${typeof v==='number'&&i>=7?R(v):esc(v)}</td>`).join('')}</tr>`).join('')}
+  <tfoot><tr><td colspan="6">សរុប ${r.length-1} នាក់</td><td class="n">${s(6)}</td><td></td><td class="n">${R(s(8))}</td><td class="n">${R(s(9))}</td><td class="n">${R(s(10))}</td><td class="n">${R(s(11))}</td><td></td></tr></tfoot></table>
+  <p>សរុបជាអក្សរ៖ ............................................................................ (${R(s(11))} ៛ ≈ $${(s(11)/S.settings.exchangeRate).toFixed(2)})</p>${signBlock()}`,true); }
+
+/* ---------- ប្រាក់ឈ្នួលលាឈប់ (SALARY RESIGN / Final settlement) ---------- */
+const RESIGN_R=[['resign','លាឈប់ដោយខ្លួនឯង'],['endcdd','ផុតកិច្ចសន្យា (CDD)'],['dismiss','និយោជកបញ្ឈប់'],['other','ផ្សេងៗ']];
+function settleBuild(o){ const e=empOf(o.empId); if(!e||!o.lastDay) return null; const ym=o.lastDay.slice(0,7), d=dailyWage(e), extra=[];
+  const sem=semOf(ym), sc=sevCalc(Object.assign({},e,{endDate:o.lastDay}),sem,o.lastDay);
+  if(o.sev&&sc.ok&&!sevPaid(e,sem.key)) extra.push({amount:sc.amount,reason:`ប្រាក់បំណាច់អតីតភាព (សមាមាត្រ ${sc.days} ថ្ងៃ)`,nonTax:true,sev:sem.key});
+  if(o.reason==='endcdd'&&isCDD(e)){ const paid=Object.entries(S.periods).filter(([k])=>k<ym).reduce((s,[k,p])=>s+((p.items.find(i=>i.employeeId===e.id)||{}).gross||0),0); if(paid) extra.push({amount:Math.round(paid*(S.settings.cddSeverance||0.05)),reason:`ប្រាក់បំណាច់បញ្ចប់កិច្ចសន្យា ${Math.round((S.settings.cddSeverance||0.05)*100)}% × ${R(paid)}`,nonTax:true}); }
+  if(+o.leave>0) extra.push({amount:Math.round(d*o.leave),reason:`ប្រាក់ច្បាប់ឈប់សម្រាកមិនទាន់ប្រើ ${o.leave} ថ្ងៃ`});
+  if(+o.notice>0) extra.push({amount:Math.round(d*o.notice),reason:`សំណងជូនដំណឹងមុន ${o.notice} ថ្ងៃ`});
+  if(+o.addA>0) extra.push({amount:Math.round(o.addA),reason:o.addR||'បន្ថែមផ្សេងៗ'});
+  const future=S.loans.filter(l=>l.empId===e.id).flatMap(l=>l.installments.filter(i=>!i.paid&&i.month>ym)), owe=future.reduce((s,i)=>s+i.amount,0);
+  if(owe) extra.push({amount:-owe,reason:'កម្ចីនៅសល់ (កាត់ផ្តាច់)'});
+  if(+o.dedA>0) extra.push({amount:-Math.round(o.dedA),reason:o.dedR||'កាត់ផ្សេងៗ'});
+  const ee=Object.assign({},e,{endDate:o.lastDay}), recs=S.attendance.filter(a=>a.empId===e.id&&a.date.startsWith(ym)&&a.date<=o.lastDay);
+  const adj=S.adjustments.filter(j=>j.empId===e.id&&j.applyMonth===ym).concat(extra), loans=S.loans.filter(l=>l.empId===e.id).flatMap(l=>l.installments.filter(i=>i.month===ym&&!i.paid));
+  const res=Engine.computePayroll(ee,ym,recs,shiftOf(e.shiftId),S.settings,adj,loans);
+  return {e,ym,extra,future,res,service:serviceTxt(e.hireDate,o.lastDay)}; }
+function settleOpts(){ return {empId:val('r_e'),lastDay:val('r_d'),reason:val('r_r'),leave:+val('r_lv')||0,notice:+val('r_nt')||0,sev:document.getElementById('r_sv')?.checked,addA:+val('r_aa')||0,addR:val('r_ar'),dedA:+val('r_da')||0,dedR:val('r_dr')}; }
+function vResign(){ const fin=canFin(), o=UI.rsO||{empId:'',lastDay:todayStr(),reason:'resign',leave:0,notice:0,sev:true};
+  const b=o.empId?settleBuild(o):null, emps=S.employees.filter(e=>e.status==='active'||e.id===o.empId);
+  const hist=S.settlements.slice().reverse();
+  return `<div class="card"><h2>🚪 ប្រាក់ឈ្នួលលាឈប់ (Final settlement)</h2>
+  <div class="f" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+   <label>បុគ្គលិក<select id="r_e" onchange="rsUpd()"><option value="">— ជ្រើស —</option>${emps.map(e=>`<option value="${e.id}" ${e.id===o.empId?'selected':''}>${esc(e.code)} ${esc(e.nameKm)}</option>`).join('')}</select></label>
+   <label>ថ្ងៃធ្វើការចុងក្រោយ<input type="date" id="r_d" value="${esc(o.lastDay)}" onchange="rsUpd()"></label>
+   <label>មូលហេតុ<select id="r_r" onchange="rsUpd()">${RESIGN_R.map(([k,l])=>`<option value="${k}" ${k===o.reason?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label>ច្បាប់សម្រាកមិនទាន់ប្រើ (ថ្ងៃ)<input type="number" step="0.5" id="r_lv" value="${o.leave||0}" onchange="rsUpd()"></label>
+   <label>សំណងជូនដំណឹងមុន (ថ្ងៃ)<input type="number" id="r_nt" value="${o.notice||0}" onchange="rsUpd()"></label>
+   <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="r_sv" ${o.sev!==false?'checked':''} onchange="rsUpd()"> រួមប្រាក់បំណាច់អតីតភាព</label>
+   <label>បន្ថែមផ្សេងៗ (៛)<input type="number" id="r_aa" value="${o.addA||0}" onchange="rsUpd()"></label><label>មូលហេតុបន្ថែម<input id="r_ar" value="${esc(o.addR||'')}" onchange="rsUpd()"></label>
+   <label>កាត់ផ្សេងៗ (៛)<input type="number" id="r_da" value="${o.dedA||0}" onchange="rsUpd()"></label><label>មូលហេតុកាត់<input id="r_dr" value="${esc(o.dedR||'')}" onchange="rsUpd()"></label></div>
+  ${b?`<div class="note info">${esc(b.e.nameKm)} • ${esc(b.e.contract)} • ចូល ${esc(b.e.hireDate||'—')} • អតីតភាព ${b.service} • ប្រាក់ខែគោល ${R(b.e.baseSalary)} ៛ • ប្រាក់/ថ្ងៃ ${R(dailyWage(b.e))} ៛ • បញ្ចូលទៅប្រាក់ខែ ${mkh(b.ym)}</div>
+   <div class="scroll"><table><tr><th>ចំណុច</th><th class="n">ចំណូល</th><th class="n">កាត់</th></tr>${b.res.lines.map(l=>`<tr><td>${esc(l.label)}</td><td class="n">${l.type==='earn'?R(l.amount):''}</td><td class="n">${l.type==='ded'?R(l.amount):''}</td></tr>`).join('')}
+   <tfoot><tr><td>ប្រាក់ត្រូវទទួលចុងក្រោយ</td><td colspan="2" class="n">${R(b.res.net)} ៛ (≈ $${(b.res.net/S.settings.exchangeRate).toFixed(2)})</td></tr></tfoot></table></div>
+   ${b.res.warnings.map(w=>`<span class="tag warn">${esc(w)}</span>`).join(' ')}
+   <p><button class="b g" onclick="rsPrint()">🖨 បោះពុម្ពប័ណ្ណ</button> <button class="b ok" ${!fin||monthLocked(b.ym)?'disabled':''} onclick="rsSave()">✔ រក្សាទុក + បញ្ចូលប្រាក់ខែ ${mkh(b.ym)} + បិទបុគ្គលិក</button> ${monthLocked(b.ym)?'<span class="tag bad">ខែនោះបានអនុម័ត/បិទ</span>':''}</p>`:'<p class="empty">ជ្រើសបុគ្គលិក ដើម្បីគណនា</p>'}
+  <p style="font-size:12px;color:var(--mute)">គណនា៖ ប្រាក់ខែតាមសមាមាត្រដល់ថ្ងៃចុងក្រោយ + OT ដែលអនុម័ត + ប្រាក់បំណាច់អតីតភាព (UDC) ឬ ៥% (CDD ផុតកិច្ចសន្យា) + ច្បាប់សម្រាក + សំណង − NSSF − ពន្ធ − កម្ចីនៅសល់។ <b>សូមផ្ទៀងផ្ទាត់ជាមួយច្បាប់ការងារ និងគណនេយ្យករ មុនបើកប្រាក់។</b></p></div>
+  <div class="card"><h2>ប្រវត្តិការលាឈប់</h2><div class="scroll"><table><tr><th>ថ្ងៃ</th><th>បុគ្គលិក</th><th>មូលហេតុ</th><th>ខែប្រាក់ខែ</th><th class="n">សរុប</th><th></th></tr>${hist.map(s=>{ const e=empOf(s.empId)||{}; return `<tr><td>${esc(s.lastDay)}</td><td>${esc(e.code||'')} ${esc(e.nameKm||'')}</td><td>${esc((RESIGN_R.find(r=>r[0]===s.reason)||[0,s.reason])[1])}</td><td>${mkh(s.month)}</td><td class="n">${R(s.net)}</td><td style="white-space:nowrap"><button class="b g sm" onclick="rsPrintSaved('${s.id}')">🖨</button> ${fin&&!monthLocked(s.month)?`<button class="b g sm" onclick="rsUndo('${s.id}')">↩ បោះបង់</button>`:''}</td></tr>`; }).join('')||'<tr><td colspan="6" class="empty">មិនទាន់មាន</td></tr>'}</table></div></div>`; }
+function rsUpd(){ UI.rsO=settleOpts(); render(); }
+function rsHtml(b,o){ const rl=(RESIGN_R.find(r=>r[0]===o.reason)||[0,o.reason])[1];
+  return `<h3 style="margin:0">${esc(S.settings.company)}</h3><h2 style="margin:4px 0 10px">ប័ណ្ណទូទាត់ប្រាក់ឈ្នួលលាឈប់ <small>(FINAL SETTLEMENT)</small></h2>
+  <table><tr><td>កូដ / ឈ្មោះ</td><td><b>${esc(b.e.code)} — ${esc(b.e.nameKm)}</b> ${esc(b.e.nameEn||'')}</td><td>ផ្នែក/តួនាទី</td><td>${esc(b.e.dept||'')} / ${esc(b.e.position||'')}</td></tr>
+  <tr><td>ថ្ងៃចូលធ្វើការ</td><td>${esc(b.e.hireDate||'')}</td><td>ថ្ងៃចុងក្រោយ</td><td>${esc(o.lastDay)}</td></tr><tr><td>អតីតភាព</td><td>${b.service}</td><td>មូលហេតុ</td><td>${esc(rl)}</td></tr>
+  <tr><td>កិច្ចសន្យា</td><td>${esc(b.e.contract||'')}</td><td>ប្រាក់ខែគោល</td><td>${R(b.e.baseSalary)} ៛</td></tr></table><br>
+  <table><tr><th>ចំណុច</th><th class="n">ចំណូល (៛)</th><th class="n">កាត់ (៛)</th></tr>${b.res.lines.map(l=>`<tr><td>${esc(l.label)}</td><td class="n">${l.type==='earn'?R(l.amount):''}</td><td class="n">${l.type==='ded'?R(l.amount):''}</td></tr>`).join('')}
+  <tfoot><tr><td>ប្រាក់ទទួលសុទ្ធ</td><td colspan="2" class="n">${R(b.res.net)} ៛ (≈ $${(b.res.net/S.settings.exchangeRate).toFixed(2)})</td></tr></tfoot></table>
+  <p>ខ្ញុំបាទ/នាងខ្ញុំ បានទទួលប្រាក់ខាងលើគ្រប់ចំនួន ហើយគ្មានការទាមទារអ្វីបន្ថែមទៀតទេ។</p>
+  <table style="margin-top:30px;border:0"><tr>${['ហត្ថលេខា/ស្នាមមេដៃ បុគ្គលិក','ធនធានមនុស្ស','គណនេយ្យ','អនុម័តដោយ'].map(t=>`<td style="border:0;text-align:center;width:25%">${t}<br><br><br><br>.....................</td>`).join('')}</tr></table>`; }
+function rsPrint(){ const o=settleOpts(), b=settleBuild(o); if(b) printWin('Final settlement',rsHtml(b,o)); }
+function rsSave(){ const o=settleOpts(), b=settleBuild(o); if(!b) return; if(monthLocked(b.ym)) return alert('ខែនោះបានអនុម័ត/បិទ');
+  if(!confirm(`រក្សាទុកការលាឈប់ ${b.e.nameKm}? ប្រព័ន្ធនឹង៖\n• កំណត់ថ្ងៃឈប់ ${o.lastDay} និងបិទបុគ្គលិក\n• បញ្ចូលចំណុចបន្ថែមទៅប្រាក់ខែ ${mkh(b.ym)}\n• កាត់កម្ចីនៅសល់`)) return;
+  const sid=uid('rs'); b.extra.forEach(x=>S.adjustments.push(Object.assign({id:uid('j'),empId:b.e.id,applyMonth:b.ym,by:role,settle:sid},x)));
+  b.future.forEach(i=>{ i.paid=true; i.settled=sid; });
+  S.settlements.push({id:sid,empId:b.e.id,lastDay:o.lastDay,reason:o.reason,month:b.ym,opts:o,net:b.res.net,prevStatus:b.e.status,prevEnd:b.e.endDate||'',createdAt:new Date().toISOString(),by:me?.username});
+  b.e.endDate=o.lastDay; b.e.status='inactive'; b.e.resignReason=o.reason;
+  const rr=rerunIfDraft(b.ym); log('ទូទាត់លាឈប់',b.e.code+' '+o.lastDay+' '+b.res.net); UI.rsO=null; save(); alert('រួចរាល់'+(rr?' — Draft ប្រាក់ខែត្រូវបានគណនាឡើងវិញ':' — សូមគណនាប្រាក់ខែ '+mkh(b.ym))); render(); }
+function rsUndo(id){ const s=S.settlements.find(x=>x.id===id); if(!s||monthLocked(s.month)) return; if(!confirm('បោះបង់ការលាឈប់នេះ? បុគ្គលិកត្រឡប់ទៅស្ថានភាពដើម')) return;
+  S.adjustments=S.adjustments.filter(j=>j.settle!==id); S.loans.forEach(l=>l.installments.forEach(i=>{ if(i.settled===id){ i.paid=false; delete i.settled; } }));
+  const e=empOf(s.empId); if(e){ e.status=s.prevStatus||'active'; e.endDate=s.prevEnd||''; delete e.resignReason; }
+  S.settlements=S.settlements.filter(x=>x.id!==id); rerunIfDraft(s.month); log('បោះបង់ការលាឈប់',e?.code||''); save(); render(); }
+function rsPrintSaved(id){ const s=S.settlements.find(x=>x.id===id); const e=empOf(s.empId); const p=S.periods[s.month]; const it=p&&p.items.find(i=>i.employeeId===s.empId);
+  const b={e,ym:s.month,res:it||{lines:[],net:s.net},service:serviceTxt(e.hireDate,s.lastDay)}; printWin('Final settlement',rsHtml(b,s.opts||s)); }
+
+/* ---------- Payslip (ប័ណ្ណបើកប្រាក់ខែ) កំណែថ្មី ---------- */
+function slipHtml(empId){ const p=S.periods[month]; const i=p.items.find(x=>x.employeeId===empId); const e=empOf(empId)||{}; const y=month.slice(0,4);
+  const ytd=Object.entries(S.periods).filter(([k])=>k.startsWith(y)&&k<=month).map(([k,q])=>q.items.find(x=>x.employeeId===empId)).filter(Boolean).reduce((s,x)=>{ s.g+=x.gross; s.t+=x.tax; s.n+=x.nssfEmp; s.net+=x.net; return s; },{g:0,t:0,n:0,net:0});
+  const att=S.attendance.filter(a=>a.empId===empId&&a.date.startsWith(month)), cnt=k=>att.filter(a=>a.status===k).length;
+  const otH=Object.values(i.otMinutes||{}).reduce((s,m)=>s+m,0)/60, earn=i.lines.filter(l=>l.type==='earn'), ded=i.lines.filter(l=>l.type==='ded'), n=Math.max(earn.length,ded.length);
+  const td='style="border-bottom:1px solid #e5e7eb;padding:5px 6px"', tdn='style="border-bottom:1px solid #e5e7eb;padding:5px 6px;text-align:right"';
+  return `<div style="page-break-after:always;border:1px solid #cbd5e1;border-radius:8px;padding:18px 20px;margin-bottom:18px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #4338ca;padding-bottom:8px"><div><div style="font-size:16px;font-weight:700">${esc(S.settings.company)}</div><div style="color:#64748b">ប័ណ្ណបើកប្រាក់ខែ / PAYSLIP</div></div><div style="text-align:right"><b>${mkh(month)}</b><br><span style="color:#64748b">${esc(p.status)}</span></div></div>
+  <table style="width:100%;margin:10px 0;font-size:12px"><tr><td>កូដ</td><td><b>${esc(e.code)}</b></td><td>ឈ្មោះ</td><td><b>${esc(e.nameKm)}</b> ${esc(e.nameEn||'')}</td></tr><tr><td>ផ្នែក/តួនាទី</td><td>${esc(e.dept||'')} / ${esc(e.position||'')}</td><td>ថ្ងៃចូល</td><td>${esc(e.hireDate||'')}</td></tr>
+  <tr><td>NSSF</td><td>${esc(e.nssfNo||'')}</td><td>បើកតាម</td><td>${e.account?esc(e.bank)+' '+esc(e.account):'សាច់ប្រាក់'}</td></tr></table>
+  <div style="font-size:12px;color:#334155;margin-bottom:8px">វត្តមាន ${cnt('present')} • អវត្តមាន ${cnt('absent')} • ច្បាប់មានប្រាក់ ${cnt('leave_paid')} • ច្បាប់គ្មានប្រាក់ ${cnt('leave_unpaid')} • OT ${otH.toFixed(1)} ម៉ោង</div>
+  <table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#eef2ff"><th style="text-align:left;padding:6px">ចំណូល</th><th style="text-align:right;padding:6px">៛</th><th style="text-align:left;padding:6px">ការកាត់</th><th style="text-align:right;padding:6px">៛</th></tr>
+  ${Array.from({length:n},(_,k)=>`<tr><td ${td}>${earn[k]?esc(earn[k].label):''}</td><td ${tdn}>${earn[k]?R(earn[k].amount):''}</td><td ${td}>${ded[k]?esc(ded[k].label):''}</td><td ${tdn}>${ded[k]?R(ded[k].amount):''}</td></tr>`).join('')}
+  <tr style="font-weight:700"><td ${td}>ចំណូលសរុប</td><td ${tdn}>${R(i.gross)}</td><td ${td}>ការកាត់សរុប${i.rounding?` (បង្គត់ ${R(-i.rounding)})`:''}</td><td ${tdn}>${R(i.deductions-i.rounding)}</td></tr></table>
+  <div style="display:flex;justify-content:space-between;align-items:center;background:#4338ca;color:#fff;border-radius:6px;padding:10px 14px;margin-top:10px"><b>ប្រាក់សុទ្ធ / NET PAY</b><b style="font-size:16px">${R(i.net)} ៛ ≈ $${(i.net/S.settings.exchangeRate).toFixed(2)}</b></div>
+  <div style="font-size:11px;color:#64748b;margin-top:8px">តាំងពីដើមឆ្នាំ ${y} (YTD)៖ ចំណូល ${R(ytd.g)} • NSSF ${R(ytd.n)} • ពន្ធ ${R(ytd.t)} • សុទ្ធ ${R(ytd.net)} ៛ — NSSF និយោជក ខែនេះ ${R(i.nssfEr)} ៛</div>
+  <div style="display:flex;justify-content:space-between;margin-top:28px;font-size:12px"><span>ហត្ថលេខាបុគ្គលិក ..................</span><span>ហត្ថលេខាគណនេយ្យ ..................</span></div></div>`; }
 
 /* ========== គណនេយ្យ ========== */
 function vAcct(){
