@@ -220,6 +220,25 @@ body.authmode main{padding:0;max-width:none}
 .kpis{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
 .top label{white-space:nowrap}#userBox{margin-left:auto;gap:6px!important}
 @media (max-width:600px){.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:12px 12px 12px 16px}.kpi b{font-size:19px!important}.card{padding:16px}}
+/* --- តារាងឆ្លាត --- */
+.tv-bar{display:flex;align-items:center;gap:8px;margin:0 0 8px;flex-wrap:wrap}
+.tv-bar .tv-q{max-width:260px;padding:6px 10px;font-size:13px}
+.tv-cnt,.tv-selinfo{font-size:12px;color:var(--mute)}
+th.tv-h{position:relative;cursor:pointer;user-select:none;white-space:nowrap}
+th.tv-h:hover{color:var(--pri2)!important}
+th.tv-asc:after{content:" ▲";font-size:10px;color:var(--pri)}th.tv-desc:after{content:" ▼";font-size:10px;color:var(--pri)}
+.tv-rs{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}
+.tv-rs:hover,.tv-rs:active{background:rgba(79,70,229,.35)}
+td.tv-x,th.tv-x{width:34px;text-align:center;color:var(--mute)}
+tr.tv-frow th{padding:4px 6px!important;background:#fff!important}tr.tv-frow input{padding:4px 6px;font-size:12px;border-radius:6px;min-width:50px}
+.tv-menu{position:absolute;z-index:1000;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px -8px rgba(15,23,42,.25);padding:6px 0;min-width:230px;font-size:14px}
+.tv-menu hr{border:0;border-top:1px solid var(--line);margin:5px 0}
+.tv-it{position:relative;padding:8px 16px 8px 10px;cursor:pointer;display:flex;align-items:center;white-space:nowrap}
+.tv-it:hover{background:#eef0ff}
+.tv-ck{display:inline-block;width:22px;color:var(--pri);font-weight:700}
+.tv-subm{display:none;position:absolute;right:100%;top:-6px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px -8px rgba(15,23,42,.25);padding:6px 0;min-width:200px;max-height:70vh;overflow:auto}
+.tv-sub:hover>.tv-subm{display:block}
+@media (max-width:700px){.tv-subm{position:static;box-shadow:none;border:0;display:block;padding-left:12px}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -731,8 +750,9 @@ grant usage, select on all sequences in schema hrp to authenticated;
 <script id="app-code">
 /* HR-Payroll Master V0.1.0 — ផែនទីកូដ: [Engine ខាងលើ] → state/IndexedDB → auth/users → helpers → ទិន្នន័យសាកល្បង → បុគ្គលិក → វេន → វត្តមាន → OT → ប្រាក់បៀវត្ស → គណនេយ្យ → របាយការណ៍ → ការកំណត់ → កំណត់ហេតុ → Flowchart → Dev/Tests */
 /* ===== [V0.1.0] សម្គាល់កំណែ — ពេលកែសម្រួលក្រោយ សូមបង្កើនលេខនេះ ហើយបន្ថែមក្នុង CHANGELOG ===== */
-const APP_VERSION='V0.5.0';
+const APP_VERSION='V0.6.0';
 const CHANGELOG=[
+ ['V0.6.0','2026-12-09','តារាងឆ្លាតគ្រប់ទំព័រ: ទាញប្តូរទំហំជួរឈរ, តម្រង (ទូទៅ + តាមជួរឈរ), ចុចក្បាលជួរឈរដើម្បីតម្រៀប, View menu (ប្រអប់ធីក, លេខរៀង, Sort, លាក់ជួរឈរ, Default), នាំចេញ/បោះពុម្ពជួរដែលបានជ្រើស'],
  ['V0.5.0','2026-12-09','ថ្មី: ច្បាប់ឈប់សម្រាក (សំណើ/អនុម័ត/សមតុល្យ), ប្រាក់រង្វាន់តាមលក្ខខណ្ឌ, ប្រាក់ខែ USD/ប្រចាំថ្ងៃ/តាមដុំ, របាយការណ៍ NSSF & ពន្ធ, ប្រៀបធៀបខែមុន, អនុម័ត ២ កម្រិត, ទំព័របុគ្គលិក។ ទិន្នន័យចាស់មិនប្តូរ'],
  ['V0.4.0','2026-12-09','ថ្មី: ប្រាក់បំណាច់អតីតភាព (ឆមាស, បញ្ចូលប្រាក់ខែមិនជាប់ពន្ធ), បញ្ជីកម្មករម្តងម្កាល (Namelist + ហត្ថលេខា), ប្រាក់ឈ្នួលលាឈប់ (Final settlement), Payslip ថ្មី (YTD, វត្តមាន, ២ជួរ)។ ទិន្នន័យចាស់មិនប្តូរ — បន្ថែមតែវាលថ្មី'],
  ['V0.3.2','2026-12-08','កែកំហុស: ពេល Cloud ត្រូវបានកំណត់ឡើងវិញ ម៉ាស៊ីនចាស់លែងយកទិន្នន័យទទេជំនួសទិន្នន័យរបស់ខ្លួន — បញ្ចូលគ្នាវិញ'],
@@ -1148,7 +1168,7 @@ function render(){
    `<div class="sidefoot">${S.demo?'⚠️ ទិន្នន័យសាកល្បង<br>':''}ទិន្នន័យរក្សាក្នុង browser នេះ</div>`;
   const label={me:'ទំព័ររបស់ខ្ញុំ',leave:'ច្បាប់ឈប់សម្រាក',piece:'ការងារតាមដុំ',dash:'ទិដ្ឋភាពទូទៅ',emp:'បុគ្គលិក',shift:'វេនការងារ',att:'វត្តមាន',ot:'បន្ថែមម៉ោង (OT)',pay:'ប្រាក់បៀវត្ស',sev:'ប្រាក់បំណាច់អតីតភាព',casual:'កម្មករម្តងម្កាល',resign:'ប្រាក់ឈ្នួលលាឈប់',acct:'គណនេយ្យ',rep:'របាយការណ៍',flow:'ដំណើរការ (Flowchart)',set:'ការកំណត់',audit:'កំណត់ហេតុ',dev:'ប្រព័ន្ធ / SQL'}[tab];
   document.getElementById('title').textContent=label+' — '+mkh(month);
-  document.getElementById('app').innerHTML=({me:vMe,leave:vLeave,piece:vPiece,dash:vDash,emp:vEmp,shift:vShift,att:vAtt,ot:vOT,pay:vPay,sev:vSev,casual:vCasual,resign:vResign,acct:vAcct,rep:vRep,flow:vFlow,set:vSet,audit:vAudit,dev:vDev})[tab]();
+  document.getElementById('app').innerHTML=({me:vMe,leave:vLeave,piece:vPiece,dash:vDash,emp:vEmp,shift:vShift,att:vAtt,ot:vOT,pay:vPay,sev:vSev,casual:vCasual,resign:vResign,acct:vAcct,rep:vRep,flow:vFlow,set:vSet,audit:vAudit,dev:vDev})[tab](); try{ tvEnhance(); }catch(e){ console.error(e); }
   document.getElementById('side').classList.remove('open');
 }
 const go=t=>{ tab=t; render(); window.scrollTo(0,0); };
@@ -1908,6 +1928,88 @@ function vMe(){ const e=me&&empOf(me.empId); if(!e) return `<div class="card"><p
   <div class="card"><h2>🌴 ស្នើច្បាប់</h2><div class="f" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><label>ប្រភេទ<select id="lv_t">${LEAVE_T.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select></label><label>ពីថ្ងៃ<input type="date" id="lv_f" value="${todayStr()}"></label><label>ដល់ថ្ងៃ<input type="date" id="lv_to" value="${todayStr()}"></label><label class="wide">មូលហេតុ<input id="lv_n"></label></div>
   <p><button class="b" onclick="lvAdd()">ដាក់ស្នើ</button></p>${mine.map(l=>`<div style="font-size:13px;padding:4px 0">${ltName(l.type)} ${l.from}→${l.to} (${l.days} ថ្ងៃ) — <b>${{pending:'រង់ចាំ',approved:'អនុម័ត',rejected:'បដិសេធ'}[l.status]}</b></div>`).join('')}</div>`; }
 function meSlip(k){ const m0=month; month=k; try{ printWin('Payslip',slipHtml(me.empId)); } finally { month=m0; } }
+
+/* ========== [V0.6] តារាងឆ្លាត: ទាញប្តូរទំហំជួរឈរ · តម្រង · តម្រៀប · View menu · ប្រអប់ធីក · លេខរៀង · លាក់/បង្ហាញជួរឈរ ==========
+   ការកំណត់ការបង្ហាញរក្សាក្នុង browser (localStorage 'hrp_tv') តែប៉ុណ្ណោះ — មិនប៉ះទិន្នន័យ */
+let TV=(()=>{ try{ return JSON.parse(localStorage.getItem('hrp_tv')||'{}'); }catch(e){ return {}; } })();
+const tvSave=()=>{ try{ localStorage.setItem('hrp_tv',JSON.stringify(TV)); }catch(e){} };
+const tvSel={};   // key -> Set(row index) (ក្នុង session)
+const tvNum=t=>{ const s=String(t).replace(/[,\s៛$%]/g,'').replace(/^—$/,''); return s!==''&&!isNaN(+s)?+s:null; };
+function tvHash(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return (h>>>0).toString(36); }
+function tvEnhance(root){
+  root=root||document.getElementById('app'); if(!root) return;
+  document.querySelectorAll('.tv-menu').forEach(m=>m.remove());
+  root.querySelectorAll('table').forEach((tb,ti)=>{
+    if(tb.dataset.tv||tb.closest('.mbox')||tb.classList.contains('grid')||tb.closest('#repArea')&&false) return;
+    const rows=[...tb.rows]; const hr=rows.find(r=>r.querySelector('th')&&!r.closest('tfoot')); if(!hr) return;
+    const hcells=[...hr.cells]; if(hcells.length<3||hcells.length>24||hcells.some(c=>c.colSpan>1)) return;
+    const nC=hcells.length, data=rows.filter(r=>r!==hr&&!r.closest('tfoot')&&r.cells.length===nC&&!r.querySelector('th')); if(!data.length) return;
+    tb.dataset.tv='1';
+    const key=tab+':'+tvHash(hcells.map(c=>c.textContent.trim()).join('|')), st=TV[key]=TV[key]||{}; st.cq=st.cq||{}; st.hid=st.hid||[];
+    const sel=tvSel[key]=tvSel[key]||new Set();
+    data.forEach((r,i)=>{ r.dataset.tvi=i; });
+    /* toolbar */
+    const holder=tb.closest('.scroll')||tb, bar=document.createElement('div'); bar.className='tv-bar';
+    bar.innerHTML=`<input class="tv-q" placeholder="🔎 តម្រង..." value="${esc(st.q||'')}"><span class="tv-cnt"></span><span style="flex:1"></span><span class="tv-selinfo"></span><button class="b g sm tv-view">View ▾</button>`;
+    holder.parentNode.insertBefore(bar,holder);
+    /* extra columns: checkbox + record number */
+    const addCell=(r,tag,html,cls)=>{ const c=document.createElement(tag); c.className=cls; c.innerHTML=html; r.insertBefore(c,r.cells[0]); return c; };
+    if(st.num){ addCell(hr,'th','#','tv-x'); data.forEach(r=>addCell(r,'td','','tv-x tv-no')); }
+    if(st.chk){ const a=addCell(hr,'th','<input type="checkbox" class="tv-all">','tv-x'); data.forEach(r=>{ const c=addCell(r,'td',`<input type="checkbox" ${sel.has(+r.dataset.tvi)?'checked':''}>`,'tv-x'); c.firstChild.onclick=ev=>{ ev.stopPropagation(); ev.target.checked?sel.add(+r.dataset.tvi):sel.delete(+r.dataset.tvi); upd(); }; }); a.firstChild.onclick=ev=>{ data.filter(r=>r.style.display!=='none').forEach(r=>{ const i=+r.dataset.tvi; ev.target.checked?sel.add(i):sel.delete(i); r.querySelector('.tv-x input').checked=ev.target.checked; }); upd(); }; }
+    const off=(st.num?1:0)+(st.chk?1:0);
+    /* tfoot: pad extra columns */
+    tb.querySelectorAll('tfoot tr').forEach(fr=>{ if(off&&fr.cells[0]) fr.cells[0].colSpan=(fr.cells[0].colSpan||1)+off; });
+    /* column filter row */
+    let fr=null; if(st.cf){ fr=document.createElement('tr'); fr.className='tv-frow'; for(let k=0;k<off;k++) fr.appendChild(document.createElement('th'));
+      hcells.forEach((c,i)=>{ const th=document.createElement('th'); th.innerHTML=`<input data-c="${i}" value="${esc(st.cq[i]||'')}" placeholder="…">`; fr.appendChild(th); }); hr.after(fr);
+      fr.querySelectorAll('input').forEach(inp=>inp.oninput=()=>{ st.cq[inp.dataset.c]=inp.value; tvSave(); apply(); }); }
+    /* header: sort + resize */
+    hcells.forEach((c,i)=>{ c.classList.add('tv-h'); if(st.w&&st.w[i]){ c.style.width=c.style.minWidth=st.w[i]+'px'; }
+      if(st.sort&&st.sort[0]===i) c.classList.add(st.sort[1]>0?'tv-asc':'tv-desc');
+      c.onclick=ev=>{ if(ev.target.closest('.tv-rs,input,button,select')) return; st.sort=st.sort&&st.sort[0]===i?(st.sort[1]>0?[i,-1]:null):[i,1]; tvSave(); render(); };
+      const h=document.createElement('span'); h.className='tv-rs'; h.title='ទាញ ដើម្បីប្តូរទំហំ'; c.appendChild(h);
+      h.onmousedown=h.ontouchstart=ev=>{ ev.preventDefault(); ev.stopPropagation(); const x0=(ev.touches?ev.touches[0]:ev).clientX, w0=c.offsetWidth;
+        const mv=e=>{ const x=(e.touches?e.touches[0]:e).clientX, w=Math.max(40,w0+x-x0); c.style.width=c.style.minWidth=w+'px'; };
+        const up=()=>{ removeEventListener('mousemove',mv); removeEventListener('mouseup',up); removeEventListener('touchmove',mv); removeEventListener('touchend',up); st.w=st.w||{}; st.w[i]=c.offsetWidth; tvSave(); };
+        addEventListener('mousemove',mv); addEventListener('mouseup',up); addEventListener('touchmove',mv,{passive:false}); addEventListener('touchend',up); };
+      h.ondblclick=ev=>{ ev.stopPropagation(); c.style.width=c.style.minWidth=''; if(st.w) delete st.w[i]; tvSave(); }; });
+    /* hide columns */
+    const vis=(i,on)=>{ const d=on?'':'none'; hcells[i].style.display=d; data.forEach(r=>{ r.cells[i+off].style.display=d; }); if(fr) fr.cells[i+off].style.display=d; };
+    st.hid.forEach(i=>vis(i,false));
+    /* sort */
+    if(st.sort&&hcells[st.sort[0]]){ const [ci,dir]=st.sort; const val0=r=>r.cells[ci+off].textContent.trim(); const parent=data[0].parentNode;
+      const sorted=data.slice().sort((a,b)=>{ const x=val0(a), y=val0(b), nx=tvNum(x), ny=tvNum(y); return dir*(nx!==null&&ny!==null?nx-ny:x.localeCompare(y,'km')); });
+      const anchor=data[data.length-1].nextSibling; sorted.forEach(r=>parent.insertBefore(r,anchor)); }
+    const qi=bar.querySelector('.tv-q');
+    function apply(){ const q=(st.q||'').toLowerCase().trim(); let n=0, k=0;
+      [...data[0].parentNode.children].filter(r=>r.dataset.tvi!==undefined).forEach(r=>{ const txt=r.textContent.toLowerCase(); let ok=!q||txt.includes(q);
+        if(ok) for(const [ci,v] of Object.entries(st.cq)){ if(v&&!r.cells[+ci+off].textContent.toLowerCase().includes(v.toLowerCase())){ ok=false; break; } }
+        r.style.display=ok?'':'none'; if(ok){ n++; const no=r.querySelector('.tv-no'); if(no) no.textContent=++k; } });
+      bar.querySelector('.tv-cnt').textContent=n===data.length?`${data.length} ជួរ`:`បង្ហាញ ${n} / ${data.length}`; upd(); }
+    function upd(){ const si=bar.querySelector('.tv-selinfo'); si.innerHTML=st.chk&&sel.size?`<b>${sel.size}</b> បានជ្រើស <button class="b g sm" data-a="csv">⬇ CSV</button> <button class="b g sm" data-a="prn">🖨</button> <button class="b g sm" data-a="clr">✕</button>`:'';
+      si.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const pick=data.filter(r=>sel.has(+r.dataset.tvi)), cols=hcells.map((c,i)=>i).filter(i=>!st.hid.includes(i));
+        const head=cols.map(i=>hcells[i].textContent.trim()), body=pick.map(r=>cols.map(i=>r.cells[i+off].textContent.trim()));
+        if(b.dataset.a==='csv') download(`${tab}-selected.csv`,csvText([head,...body]),'text/csv');
+        if(b.dataset.a==='prn') printWin(document.getElementById('title')?.textContent||tab,`<table><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${body.map(x=>`<tr>${x.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`,cols.length>7);
+        if(b.dataset.a==='clr'){ sel.clear(); render(); } }); }
+    qi.oninput=()=>{ st.q=qi.value; tvSave(); apply(); };
+    bar.querySelector('.tv-view').onclick=ev=>{ ev.stopPropagation(); tvMenu(ev.currentTarget,key,hcells.map(c=>c.textContent.trim())); };
+    apply();
+  }); }
+function tvMenu(btn,key,heads){ document.querySelectorAll('.tv-menu').forEach(m=>m.remove()); const st=TV[key], m=document.createElement('div'); m.className='tv-menu';
+  const it=(lbl,on,act)=>`<div class="tv-it" data-a="${act}"><span class="tv-ck">${on?'✓':''}</span>${lbl}</div>`;
+  m.innerHTML=it('ប្រអប់ធីក (Item check boxes)',st.chk,'chk')+it('លេខរៀង (Record Number)',st.num,'num')+it('តម្រងតាមជួរឈរ (Column filter)',st.cf,'cf')+'<hr>'+it('លំនាំដើម (Default)',false,'def')+'<hr>'+
+   `<div class="tv-it tv-sub"><span class="tv-ck"></span>តម្រៀប (Sort) ›<div class="tv-subm">${heads.map((h,i)=>it(esc(h)||'—',st.sort&&st.sort[0]===i,'s'+i)).join('')}<hr>${it('ពីតូចទៅធំ',!st.sort||st.sort[1]>0,'asc')}${it('ពីធំទៅតូច',st.sort&&st.sort[1]<0,'desc')}</div></div>`+
+   `<div class="tv-it tv-sub"><span class="tv-ck"></span>ជួរឈរ (Columns) ›<div class="tv-subm">${heads.map((h,i)=>it(esc(h)||'—',!st.hid.includes(i),'h'+i)).join('')}</div></div>`;
+  document.body.appendChild(m); const r=btn.getBoundingClientRect(); m.style.top=(r.bottom+scrollY+4)+'px'; m.style.left=Math.max(8,r.right+scrollX-m.offsetWidth)+'px';
+  m.onclick=ev=>{ const a=ev.target.closest('.tv-it')?.dataset.a; if(!a) return; ev.stopPropagation();
+    if(a==='chk'||a==='num'||a==='cf') st[a]=!st[a];
+    else if(a==='def'){ TV[key]={}; delete tvSel[key]; }
+    else if(a==='asc'||a==='desc'){ st.sort=[st.sort?st.sort[0]:0,a==='asc'?1:-1]; }
+    else if(a[0]==='s'){ const i=+a.slice(1); st.sort=[i,st.sort?st.sort[1]:1]; }
+    else if(a[0]==='h'){ const i=+a.slice(1); st.hid=st.hid.includes(i)?st.hid.filter(x=>x!==i):[...st.hid,i]; if(st.hid.length>=heads.length) st.hid=[]; }
+    tvSave(); m.remove(); render(); }; }
+addEventListener('click',()=>document.querySelectorAll('.tv-menu').forEach(m=>m.remove()));
 
 /* ========== គណនេយ្យ ========== */
 function vAcct(){
